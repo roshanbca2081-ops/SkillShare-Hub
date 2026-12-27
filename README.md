@@ -667,10 +667,10 @@ Live Server is suitable for static HTML/CSS/JS previews. PHP pages require Apach
  Admin panel
  Responsive design
 🚧 In Progress
- Video conferencing integration
- Payment gateway integration using Stripe or PayPal
+ Live Jitsi enforcement and join-history audit
+ Production eSewa and Khalti credential testing
+ Automated end-to-end test coverage
  Mobile application using React Native
- AI-powered course recommendations
 🔮 Future Plans
  Organization and company accounts
  Bulk user management
