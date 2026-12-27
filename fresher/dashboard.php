@@ -308,9 +308,11 @@ $pending_assignments = $stmt->fetchAll();
                                     </small>
                                     <div class="mt-2">
                                         <?php if ($session['meeting_link']): ?>
-                                            <a href="<?php echo $session['meeting_link']; ?>" target="_blank" class="btn btn-sm btn-success w-100">
-                                                <i class="fas fa-video"></i> Join Session
-                                            </a>
+                                            <form method="POST" action="../session-join.php" class="mt-1">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="session_id" value="<?php echo (int)$session['session_id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-success w-100"><i class="fas fa-video"></i> Join Session</button>
+                                            </form>
                                         <?php else: ?>
                                             <span class="badge bg-warning">Meeting link pending</span>
                                         <?php endif; ?>

@@ -34,15 +34,25 @@ $stmt = $pdo->prepare("SELECT
 $stmt->execute([$session_id]);
 $stats = $stmt->fetch();
 
+$meeting_link = trim((string)$session['meeting_link']);
+$meeting_id = trim((string)$session['meeting_id']);
+if ($meeting_link === '' || $meeting_id === '') {
+    $meeting_id = 'skhub-' . bin2hex(random_bytes(16));
+    $meeting_link = 'https://meet.jit.si/' . rawurlencode($meeting_id);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The session update could not be verified.'];
+        redirect('edit.php?id=' . $session_id);
+    }
+    
     $title        = sanitize($_POST['title']);
     $description  = sanitize($_POST['description']);
     $course_id    = isset($_POST['course_id']) && $_POST['course_id'] !== '' ? (int)$_POST['course_id'] : null;
     $scheduled_at = $_POST['scheduled_at'];
     $duration     = (int)$_POST['duration'];
     $max_participants = (int)$_POST['max_participants'];
-    $meeting_link = sanitize($_POST['meeting_link']);
-    $meeting_id   = sanitize($_POST['meeting_id']);
     $is_free      = isset($_POST['is_free']) ? 1 : 0;
     $price        = $is_free ? 0.00 : (float)$_POST['price'];
     $status       = sanitize($_POST['status']);
@@ -52,12 +62,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
     if (empty($scheduled_at)) $errors[] = 'Please select a date and time.';
     if ($duration < 15) $errors[] = 'Duration must be at least 15 minutes.';
     if ($max_participants < 1) $errors[] = 'Max participants must be at least 1.';
-    if ($max_participants < $stats['approved']) {
-        $errors[] = 'Max participants cannot be less than current approved bookings (' . $stats['approved'] . ').';
-    }
-    if (!empty($meeting_link) && !filter_var($meeting_link, FILTER_VALIDATE_URL)) {
-        $errors[] = 'Please enter a valid meeting URL.';
-    }
     
     if (empty($errors)) {
         $stmt = $pdo->prepare("UPDATE sessions SET 
@@ -145,6 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
                 <!-- Form -->
                 <div class="col-lg-8">
                     <form method="POST" id="editSessionForm" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                         <!-- Basic Info -->
                         <div class="card border-0 shadow-sm mb-4">
                             <div class="card-header bg-transparent py-3">
@@ -229,36 +234,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
                         <!-- Meeting Details -->
                         <div class="card border-0 shadow-sm mb-4">
                             <div class="card-header bg-transparent py-3">
-                                <h6 class="mb-0 fw-semibold">
-                                    <i class="fas fa-video text-primary me-2"></i>Meeting Details
-                                </h6>
+                                <h6 class="mb-0 fw-semibold"><i class="fas fa-shield-halved text-primary me-2"></i>Secure Meeting Room</h6>
                             </div>
                             <div class="card-body p-4">
-                                <div class="mb-3">
-                                    <label class="form-label fw-medium">Meeting Link</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fas fa-link"></i></span>
-                                        <input type="url" name="meeting_link" class="form-control" 
-                                               value="<?php echo htmlspecialchars($session['meeting_link']); ?>"
-                                               placeholder="https://...">
-                                        <?php if ($session['meeting_link']): ?>
-                                        <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 
-                                           target="_blank" class="btn btn-outline-success" title="Test link">
-                                            <i class="fas fa-external-link-alt"></i>
-                                        </a>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                                <div class="mb-0">
-                                    <label class="form-label fw-medium">Meeting ID</label>
-                                    <div class="input-group">
-                                        <input type="text" name="meeting_id" class="form-control" id="meetingId"
-                                               value="<?php echo htmlspecialchars($session['meeting_id']); ?>">
-                                        <button type="button" class="btn btn-outline-secondary" onclick="copyMeetingId()" title="Copy">
-                                            <i class="fas fa-copy"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                                <p class="text-muted mb-2">This session uses a unique server-generated Jitsi room. The link cannot be changed manually.</p>
+                                <?php if ($session['meeting_link']): ?>
+                                <code class="text-break"><?php echo htmlspecialchars($session['meeting_link']); ?></code>
+                                <?php endif; ?>
                             </div>
                         </div>
 
@@ -343,10 +325,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
                         <div class="card-footer bg-transparent">
                             <div class="d-grid gap-2">
                                 <?php if ($session['meeting_link']): ?>
-                                <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 
-                                   target="_blank" class="btn btn-success btn-sm">
-                                    <i class="fas fa-video me-1"></i> Join Session
-                                </a>
+                                <form method="POST" action="../../session-join.php">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                                    <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-video me-1"></i>Join Session</button>
+                                </form>
                                 <?php endif; ?>
                                 <a href="view.php?id=<?php echo $session_id; ?>" class="btn btn-outline-primary btn-sm">
                                     <i class="fas fa-users me-1"></i> Manage Bookings
@@ -384,17 +367,6 @@ document.getElementById('statusSelect').addEventListener('change', function() {
         warning.classList.add('d-none');
     }
 });
-
-// Copy meeting ID
-function copyMeetingId() {
-    var input = document.getElementById('meetingId');
-    input.select();
-    document.execCommand('copy');
-    var btn = input.nextElementSibling;
-    var original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check text-success"></i>';
-    setTimeout(function() { btn.innerHTML = original; }, 1500);
-}
 </script>
 
 <?php include '../../includes/footer.php'; ?>

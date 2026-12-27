@@ -52,51 +52,12 @@ if (!$session) {
     redirect('index.php');
 }
 
-// Check if user has access
-$has_access = false;
-$can_join = false;
-$join_message = '';
-
-if ($session['booking_status'] === 'approved') {
-    $has_access = true;
-    $can_join = true;
-    $join_message = 'You are registered for this session.';
-} elseif ($session['booking_status'] === 'pending') {
-    $has_access = false;
-    $can_join = false;
-    $join_message = 'Your booking request is pending approval.';
-} elseif ($session['booking_status'] === 'cancelled') {
-    $has_access = false;
-    $can_join = false;
-    $join_message = 'Your booking for this session has been cancelled.';
-} elseif ($session['booking_status'] === 'rejected') {
-    $has_access = false;
-    $can_join = false;
-    $join_message = 'Your booking request was rejected.';
-} elseif ($session['is_free'] || ($session['course_id'] && $session['course_title'])) {
-    // Check if enrolled in course
-    if ($session['course_id']) {
-        $stmt = $pdo->prepare("SELECT id FROM enrollments WHERE fresher_id = ? AND course_id = ? AND status != 'dropped'");
-        $stmt->execute([$user_id, $session['course_id']]);
-        if ($stmt->fetch()) {
-            $has_access = true;
-            $can_join = true;
-            $join_message = 'You are enrolled in the course. You can join this session.';
-        } else {
-            $has_access = false;
-            $can_join = false;
-            $join_message = 'You need to enroll in the course to join this session.';
-        }
-    } else {
-        $has_access = false;
-        $can_join = false;
-        $join_message = 'You need to book this session to join.';
-    }
-} else {
-    $has_access = false;
-    $can_join = false;
-    $join_message = 'You need to book this session to join.';
-}
+// Access is granted only to a mentor-owned session's approved fresher booking.
+$has_access = ($session['booking_status'] === 'approved');
+$can_join = $has_access;
+$join_message = $has_access
+    ? 'You are approved for this session.'
+    : 'You need an approved booking before joining this session.';
 
 // Check if session is active
 $is_active = false;
@@ -116,14 +77,19 @@ $is_ended = $session_status === 'completed' || $current_time > $session_end;
 
 // Handle join session (update attendance)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['join_session'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Invalid or expired join request.');
+    }
+
     if ($has_access && $can_join && $is_active) {
         // Update attendance
         $stmt = $pdo->prepare("UPDATE bookings SET attended = 1 WHERE id = ?");
         $stmt->execute([$session['booking_id']]);
         
         // Log join
-        $stmt = $pdo->prepare("INSERT INTO session_attendance (session_id, fresher_id, joined_at) 
-                               VALUES (?, ?, NOW())");
+        $stmt = $pdo->prepare("INSERT INTO session_attendance (session_id, fresher_id, role, joined_at)
+                               VALUES (?, ?, 'fresher', NOW())");
         $stmt->execute([$session_id, $user_id]);
         
         $_SESSION['alert'] = [
@@ -266,10 +232,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_session'])) {
                                             <h4>Ready to join?</h4>
                                             <p class="text-muted">Click the button below to join the live session.</p>
                                             <div class="d-flex justify-content-center gap-3 mt-3">
-                                                <a href="<?php echo $meeting_link; ?>" target="_blank" class="btn btn-success btn-lg">
-                                                    <i class="fas fa-video"></i> Join Session Now
-                                                </a>
+                                                <form method="POST" action="../../session-join.php">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                                                    <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-video"></i> Join Session Now</button>
+                                                </form>
                                                 <form method="POST" class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                                     <button type="submit" name="join_session" class="btn btn-outline-primary btn-lg">
                                                         <i class="fas fa-check"></i> Mark Attendance
                                                     </button>

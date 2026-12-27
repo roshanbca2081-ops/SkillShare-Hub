@@ -1,0 +1,22 @@
+Options -Indexes
+
+<FilesMatch "(^\.env|\.sql$|\.md$|composer\.lock$|composer\.json$)">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^(database|backups|config|scripts)(/|$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_flag expose_php Off
+</IfModule>

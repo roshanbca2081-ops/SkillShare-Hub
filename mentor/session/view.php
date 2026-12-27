@@ -150,9 +150,11 @@ try {
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <?php if ($is_live && $session['meeting_link']): ?>
-                    <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" target="_blank" class="btn btn-success">
-                        <i class="fas fa-video me-1"></i> Join Live
-                    </a>
+                    <form method="POST" action="../../session-join.php" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                        <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-video me-2"></i>Join Session</button>
+                    </form>
                     <?php endif; ?>
                     <?php if (!$is_past): ?>
                     <a href="edit.php?id=<?php echo $session_id; ?>" class="btn btn-warning">
@@ -172,9 +174,11 @@ try {
                 <div>
                     <strong>Session is LIVE!</strong>
                     <?php if ($session['meeting_link']): ?>
-                        — <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" target="_blank" class="alert-link">
-                            Click here to join <i class="fas fa-external-link-alt ms-1"></i>
-                        </a>
+                        — <form method="POST" action="../../session-join.php" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                            <button type="submit" class="alert-link btn btn-link p-0 align-baseline">Click here to join</button>
+                        </form>
                     <?php endif; ?>
                 </div>
                 <?php if ($session['status'] !== 'completed'): ?>
@@ -314,10 +318,13 @@ try {
                             <hr>
                             <div class="d-flex align-items-center gap-3 flex-wrap">
                                 <h6 class="fw-semibold mb-0">Meeting Link:</h6>
-                                <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" target="_blank" 
-                                   class="btn btn-success">
-                                    <i class="fas fa-video me-2"></i> Join Session
-                                </a>
+                                <form method="POST" action="../../session-join.php" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-video me-2"></i> Join Session
+                                    </button>
+                                </form>
                                 <button type="button" onclick="copyText('<?php echo addslashes($session['meeting_link']); ?>')" 
                                         class="btn btn-outline-secondary btn-sm">
                                     <i class="fas fa-copy me-1"></i> Copy Link
@@ -618,10 +625,11 @@ try {
                             <div class="card-body p-3">
                                 <div class="d-grid gap-2">
                                     <?php if ($session['meeting_link']): ?>
-                                    <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 
-                                       target="_blank" class="btn btn-success">
-                                        <i class="fas fa-video me-2"></i>Join Session
-                                    </a>
+                                    <form method="POST" action="../../session-join.php">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                                        <button type="submit" class="btn btn-success"><i class="fas fa-video me-2"></i>Join Session</button>
+                                    </form>
                                     <?php endif; ?>
                                     
                                     <?php if (!$is_past): ?>

@@ -214,9 +214,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel'])) {
                                     <i class="fas fa-check-circle"></i> Booking confirmed!
                                 </div>
                                 <?php if ($session['meeting_link']): ?>
-                                    <a href="<?php echo $session['meeting_link']; ?>" target="_blank" class="btn btn-success w-100">
-                                        <i class="fas fa-video"></i> Join Session
-                                    </a>
+                                    <form method="POST" action="../../session-join.php">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="session_id" value="<?php echo (int)$session_id; ?>">
+                                        <button type="submit" class="btn btn-success w-100"><i class="fas fa-video"></i> Join Session</button>
+                                    </form>
                                 <?php endif; ?>
                                 <form method="POST" class="mt-2">
                                     <button type="submit" name="cancel" class="btn btn-outline-danger w-100" onclick="return confirm('Cancel this booking?')">

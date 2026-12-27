@@ -91,11 +91,11 @@ $pending = $stmt->fetchAll();
                                         <br><small><i class="fas fa-clock"></i> <?php echo $session['duration']; ?> minutes</small>
                                     </div>
                                     <div>
-                                        <?php if ($session['meeting_link']): ?>
-                                            <a href="<?php echo $session['meeting_link']; ?>" target="_blank" class="btn btn-success btn-sm">
-                                                <i class="fas fa-video"></i> Join
-                                            </a>
-                                        <?php endif; ?>
+                                        <form method="POST" action="../session-join.php" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <input type="hidden" name="session_id" value="<?php echo (int)$session['session_id']; ?>">
+                                            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-video"></i> Join Session</button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>

@@ -307,23 +307,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_session'])) {
                             </div>
                             
                             <hr class="my-4">
-                            
-                            <h6 class="fw-semibold mb-3"><i class="fas fa-video text-primary me-2"></i>Meeting Platforms</h6>
-                            <div class="d-grid gap-2">
-                                <a href="https://meet.google.com" target="_blank" class="btn btn-outline-secondary btn-sm text-start">
-                                    <img src="https://www.gstatic.com/images/branding/product/1x/meet_2020q4_48dp.png" 
-                                         width="18" class="me-2" alt="">Google Meet <span class="badge bg-success ms-1">Free</span>
-                                </a>
-                                <a href="https://meet.jit.si" target="_blank" class="btn btn-outline-secondary btn-sm text-start">
-                                    <i class="fas fa-video text-primary me-2"></i>Jitsi Meet <span class="badge bg-success ms-1">Free</span>
-                                </a>
-                                <a href="https://zoom.us" target="_blank" class="btn btn-outline-secondary btn-sm text-start">
-                                    <i class="fas fa-video text-primary me-2"></i>Zoom
-                                </a>
-                                <a href="https://teams.microsoft.com" target="_blank" class="btn btn-outline-secondary btn-sm text-start">
-                                    <i class="fas fa-video text-primary me-2"></i>Microsoft Teams
-                                </a>
-                            </div>
                         </div>
                     </div>
                 </div>

@@ -203,9 +203,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_rating'])) {
                             
                             <?php if ($is_upcoming): ?>
                                 <?php if ($booking['meeting_link']): ?>
-                                    <a href="<?php echo $booking['meeting_link']; ?>" target="_blank" class="btn btn-success w-100 mb-2">
-                                        <i class="fas fa-video"></i> Join Session
-                                    </a>
+                                    <form method="POST" action="../../session-join.php" class="mb-2">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="session_id" value="<?php echo (int)$booking['session_id']; ?>">
+                                        <button type="submit" class="btn btn-success w-100"><i class="fas fa-video"></i> Join Session</button>
+                                    </form>
                                 <?php endif; ?>
                                 
                                 <form method="POST">

@@ -153,11 +153,11 @@ if (!$booking) {
                                     </form>
                                 </div>
                             <?php elseif ($booking['status'] === 'approved'): ?>
-                                <?php if ($booking['meeting_link']): ?>
-                                    <a href="<?php echo $booking['meeting_link']; ?>" target="_blank" class="btn btn-success w-100 mb-2">
-                                        <i class="fas fa-video"></i> Join Session
-                                    </a>
-                                <?php endif; ?>
+                                <form method="POST" action="../../session-join.php" class="mb-2">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="session_id" value="<?php echo (int)$booking['session_id']; ?>">
+                                        <button type="submit" class="btn btn-success w-100"><i class="fas fa-video"></i> Join Session</button>
+                                    </form>
                                 <button class="btn btn-outline-secondary w-100" onclick="markCompleted(<?php echo $booking['id']; ?>)">
                                     <i class="fas fa-check"></i> Mark as Completed
                                 </button>

@@ -1,8 +1,8 @@
 <?php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'skillshare_hub');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_HOST', getenv('SKILLSHARE_DB_HOST') ?: 'localhost');
+define('DB_NAME', getenv('SKILLSHARE_DB_NAME') ?: 'skillshare_hub');
+define('DB_USER', getenv('SKILLSHARE_DB_USER') ?: 'root');
+define('DB_PASS', getenv('SKILLSHARE_DB_PASS') !== false ? getenv('SKILLSHARE_DB_PASS') : '');
 
 try {
     $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4", DB_USER, DB_PASS);

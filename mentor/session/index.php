@@ -248,10 +248,11 @@ $total_participants = $stmt->fetchColumn();
                                 <span class="live-pulse"></span>
                                 <strong class="small">LIVE NOW</strong>
                                 <?php if ($session['meeting_link']): ?>
-                                    <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 
-                                       target="_blank" class="btn btn-sm btn-light ms-auto py-0 px-2">
-                                        <i class="fas fa-video me-1"></i>Join
-                                    </a>
+                                    <form method="POST" action="../../session-join.php" class="d-inline ms-auto">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="session_id" value="<?php echo (int)$session['id']; ?>">
+                                        <button type="submit" class="btn btn-sm btn-light py-0 px-2"><i class="fas fa-video me-1"></i>Join</button>
+                                    </form>
                                 <?php endif; ?>
                             </div>
                             <?php endif; ?>
@@ -342,10 +343,11 @@ $total_participants = $stmt->fetchColumn();
                                             </form>
                                         <?php endif; ?>
                                         <?php if ($session['meeting_link'] && ($is_live || $is_upcoming)): ?>
-                                            <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 
-                                               target="_blank" class="btn btn-sm btn-success">
-                                                <i class="fas fa-video"></i>
-                                            </a>
+                                            <form method="POST" action="../../session-join.php" class="d-inline ms-auto">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="session_id" value="<?php echo (int)$session['id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-light py-0 px-2"><i class="fas fa-video me-1"></i>Join</button>
+                                            </form>
                                         <?php endif; ?>
                                     </div>
                                 </div>
