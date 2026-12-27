@@ -157,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel'])) {
                                                 <?php if ($session['is_free']): ?>
                                                     <span class="badge bg-success">Free</span>
                                                 <?php else: ?>
-                                                    <span class="fw-bold">$<?php echo number_format($session['price'], 2); ?></span>
+                                                    <span class="fw-bold"><?php echo formatNpr($session['price']); ?></span>
                                                 <?php endif; ?>
                                             </p>
                                         </div>
@@ -260,7 +260,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel'])) {
                                             <i class="fas fa-info-circle"></i> This session requires payment or course enrollment.
                                         </div>
                                          <a href="../payment/index.php?session=<?php echo $session['id']; ?>" class="btn btn-success w-100">
-                                            <i class="fas fa-credit-card"></i> Pay $<?php echo number_format($session['price'], 2); ?>
+                                            <i class="fas fa-credit-card"></i> Pay <?php echo formatNpr($session['price']); ?>
                                         </a>
                                         <?php if ($session['course_id']): ?>
                                             <a href="../../public/course-detail.php?id=<?php echo $session['course_id']; ?>" class="btn btn-outline-primary w-100 mt-2">

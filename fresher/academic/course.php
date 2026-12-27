@@ -138,10 +138,10 @@ $recommendations = $field ? ($courseRecommendations[$field['name']] ?? []) : [];
                         <div class="course-card-footer">
                             <span class="course-card-price">
                                 <?php if ($course['discount_price']): ?>
-                                    <span class="original">$<?php echo number_format($course['price'], 2); ?></span>
-                                    $<?php echo number_format($course['discount_price'], 2); ?>
+                                    <span class="original"><?php echo formatNpr($course['price']); ?></span>
+                                    <?php echo formatNpr($course['discount_price']); ?>
                                 <?php else: ?>
-                                    $<?php echo number_format($course['price'], 2); ?>
+                                    <?php echo formatNpr($course['price']); ?>
                                 <?php endif; ?>
                             </span>
                             <a href="../../public/course-detail.php?id=<?php echo $course['id']; ?>" class="btn btn-sm btn-primary">

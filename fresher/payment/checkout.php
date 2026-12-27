@@ -175,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                      <div>
                                          <strong>Total Amount:</strong>
                                          <h3 class="text-primary mb-0">NPR <?php echo number_format(paymentNprForUsd($session['price']), 0); ?></h3>
-                                         <small class="text-muted">Approx. $<?php echo number_format($session['price'], 2); ?> USD</small>
+                                         <small class="text-muted">NPR <?php echo number_format(paymentNprForUsd($session['price']), 0); ?></small>
                                      </div>
                                      <button type="submit" class="btn btn-primary btn-lg" <?php echo !paymentGatewayReady('esewa') && !paymentGatewayReady('khalti') ? 'disabled' : ''; ?>>
                                          <i class="fas fa-lock me-2"></i> Pay Now
@@ -192,16 +192,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <h6 class="mb-3">Order Summary</h6>
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Session Fee</span>
-                                <span>$<?php echo number_format($session['price'], 2); ?></span>
+                                <span><?php echo formatNpr($session['price']); ?></span>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Platform Fee</span>
-                                <span>$0.00</span>
+                                <span>NPR 0.00</span>
                             </div>
                             <hr>
                             <div class="d-flex justify-content-between">
                                 <strong>Total</strong>
-                                <strong class="text-primary">$<?php echo number_format($session['price'], 2); ?></strong>
+                                <strong class="text-primary"><?php echo formatNpr($session['price']); ?></strong>
                             </div>
                         </div>
                     </div>

@@ -52,9 +52,10 @@ foreach ($courses as $course) {
     }
 }
 
-// Handle delete
-if (isset($_GET['delete']) && isset($_GET['id'])) {
-    $course_id = (int)$_GET['id'];
+// Handle archive
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['archive_course'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $course_id = (int)$_POST['course_id'];
     $stmt = $pdo->prepare("UPDATE courses SET status = 'archived' WHERE id = ? AND mentor_id = ?");
     $stmt->execute([$course_id, $user_id]);
     
@@ -146,7 +147,7 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                                         <i class="fas fa-star"></i> <?php echo number_format($course['avg_rating'] ?? 0, 1); ?>
                                     </span>
                                     <span class="badge bg-light text-dark border">
-                                        <i class="fas fa-dollar-sign"></i> $<?php echo number_format($course['price'], 2); ?>
+                                        <i class="fas fa-dollar-sign"></i> <?php echo formatNpr($course['price']); ?>
                                     </span>
                                 </div>
                                 
@@ -165,10 +166,13 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                                             <i class="fas fa-edit"></i> Edit
                                         </a>
                                         <?php if ($course['status'] !== 'archived'): ?>
-                                        <a href="?delete=1&id=<?php echo $course['id']; ?>" class="btn btn-sm btn-danger" 
-                                           onclick="return confirm('Archive this course?')">
-                                            <i class="fas fa-archive"></i>
-                                        </a>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Archive this course?')">
+                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <input type="hidden" name="course_id" value="<?php echo (int)$course['id']; ?>">
+                                            <button type="submit" name="archive_course" class="btn btn-sm btn-danger">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        </form>
                                         <?php endif; ?>
                                     </div>
                                 </div>

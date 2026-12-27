@@ -45,7 +45,8 @@ $stmt->execute([$user_id]);
 $unread_notifications = $stmt->fetchColumn();
 
 // Get recent courses
-$stmt = $pdo->prepare("SELECT e.*, c.id as course_id, c.title, c.thumbnail, c.level, u.full_name as mentor_name 
+$stmt = $pdo->prepare("SELECT e.*, c.id as course_id, c.title, c.thumbnail, c.level, u.full_name as mentor_name,
+                       (SELECT COUNT(*) FROM course_lessons cl JOIN course_modules cm ON cm.id = cl.module_id WHERE cm.course_id = c.id) AS total_lessons
                        FROM enrollments e 
                        JOIN courses c ON e.course_id = c.id 
                        JOIN users u ON c.mentor_id = u.id 
@@ -221,9 +222,13 @@ $pending_assignments = $stmt->fetchAll();
                                                 </div>
                                             </div>
                                         </div>
-                                        <a href="learning/course.php?id=<?php echo $course['course_id']; ?>" class="btn btn-sm btn-primary ms-2">
-                                            <i class="fas fa-play"></i>
-                                        </a>
+                                        <?php if ((int)$course['total_lessons'] === 0): ?>
+                                            <button type="button" class="btn btn-sm btn-secondary ms-2" disabled>Lessons coming soon</button>
+                                        <?php else: ?>
+                                            <a href="learning/course.php?id=<?php echo $course['course_id']; ?>" class="btn btn-sm btn-primary ms-2">
+                                                <i class="fas fa-play"></i>
+                                            </a>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <?php endforeach; ?>

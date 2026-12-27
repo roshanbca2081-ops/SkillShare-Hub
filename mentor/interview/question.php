@@ -46,6 +46,25 @@ $questions = $stmt->fetchAll();
 
 // Get fields for filter
 $fields = $pdo->query("SELECT * FROM academic_fields WHERE is_active = 1 ORDER BY name")->fetchAll();
+
+// Handle owned question actions
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('question.php');
+
+    if (isset($_POST['toggle_question'])) {
+        $id = (int)$_POST['id'];
+        $stmt = $pdo->prepare("UPDATE interview_questions SET is_published = NOT is_published WHERE id = ? AND mentor_id = ?");
+        $stmt->execute([$id, $user_id]);
+        redirect('question.php');
+    }
+
+    if (isset($_POST['delete_question'])) {
+        $id = (int)$_POST['id'];
+        $stmt = $pdo->prepare("DELETE FROM interview_questions WHERE id = ? AND mentor_id = ?");
+        $stmt->execute([$id, $user_id]);
+        redirect('question.php');
+    }
+}
 ?>
 <?php include '../../includes/header.php'; ?>
 <?php include '../../includes/navbar.php'; ?>
@@ -142,13 +161,21 @@ $fields = $pdo->query("SELECT * FROM academic_fields WHERE is_active = 1 ORDER B
                                                 <a href="edit.php?id=<?php echo $question['id']; ?>" class="btn btn-warning">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
-                                                <a href="?toggle=1&id=<?php echo $question['id']; ?>" class="btn btn-info">
-                                                    <i class="fas fa-<?php echo $question['is_published'] ? 'eye-slash' : 'eye'; ?>"></i>
-                                                </a>
-                                                <a href="?delete=1&id=<?php echo $question['id']; ?>" class="btn btn-danger" 
-                                                   onclick="return confirm('Delete this question?')">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
+                                                <form method="POST" class="d-inline">
+                                                    <input type="hidden" name="id" value="<?php echo $question['id']; ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <button type="submit" name="toggle_question" class="btn btn-info">
+                                                        <i class="fas fa-<?php echo $question['is_published'] ? 'eye-slash' : 'eye'; ?>"></i>
+                                                    </button>
+                                                </form>
+                                                <form method="POST" class="d-inline">
+                                                    <input type="hidden" name="id" value="<?php echo $question['id']; ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <button type="submit" name="delete_question" class="btn btn-danger" 
+                                                       onclick="return confirm('Delete this question?')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
                                             </div>
                                         </td>
                                     </tr>

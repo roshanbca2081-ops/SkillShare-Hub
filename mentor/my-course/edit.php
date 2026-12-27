@@ -224,8 +224,9 @@ if (isset($_POST['update_module'])) {
 }
 
 // Delete module
-if (isset($_GET['delete_module']) && isset($_GET['module_id'])) {
-    $module_id = (int)$_GET['module_id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_module'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('edit.php?id=' . $course_id);
+    $module_id = (int)$_POST['module_id'];
     $stmt = $pdo->prepare("DELETE FROM course_modules WHERE id = ? AND course_id = ?");
     $stmt->execute([$module_id, $course_id]);
     
@@ -277,7 +278,7 @@ if (isset($_POST['update_lesson'])) {
     $resource_url = trim(sanitize($_POST['resource_url'] ?? ''));
     $content = sanitize($_POST['lesson_content'] ?? '');
     $duration = max(0, (int)($_POST['lesson_duration'] ?? 0));
-    $order_number = max(0, (int)($_POST['lesson_order'] ?? 0));
+    $order_number = max(0, (int)$_POST['lesson_order'] ?? 0);
     $is_free = isset($_POST['is_free']) ? 1 : 0;
     $is_published = isset($_POST['is_published']) ? 1 : 0;
 
@@ -300,8 +301,9 @@ if (isset($_POST['update_lesson'])) {
 }
 
 // Delete lesson
-if (isset($_GET['delete_lesson']) && isset($_GET['lesson_id'])) {
-    $lesson_id = (int)$_GET['lesson_id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_lesson'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('edit.php?id=' . $course_id);
+    $lesson_id = (int)$_POST['lesson_id'];
     $stmt = $pdo->prepare("DELETE l FROM course_lessons l JOIN course_modules m ON m.id = l.module_id WHERE l.id = ? AND m.course_id = ?");
     $stmt->execute([$lesson_id, $course_id]);
     
@@ -390,7 +392,7 @@ if (isset($_GET['delete_lesson']) && isset($_GET['lesson_id'])) {
                                         </div>
                                         
                                         <div class="mb-3">
-                                            <label class="form-label">Price ($)</label>
+                                            <label class="form-label">Price (NPR)</label>
                                             <input type="number" name="price" class="form-control" 
                                                    value="<?php echo $course['price']; ?>" step="0.01" min="0">
                                         </div>
@@ -464,10 +466,13 @@ if (isset($_GET['delete_lesson']) && isset($_GET['lesson_id'])) {
                                     <div>
                                         <span class="badge bg-<?php echo !empty($module['is_published']) ? 'success' : 'secondary'; ?> me-2"><?php echo !empty($module['is_published']) ? 'Published' : 'Draft'; ?></span>
                                         <span class="badge bg-secondary"><?php echo count($module['lessons']); ?> lessons</span>
-                                        <a href="?delete_module=1&module_id=<?php echo $module['id']; ?>&id=<?php echo $course_id; ?>" 
-                                           class="btn btn-sm btn-danger" onclick="return confirm('Delete this module?')">
-                                            <i class="fas fa-trash"></i>
-                                        </a>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Delete this module?')">
+                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <input type="hidden" name="module_id" value="<?php echo $module['id']; ?>">
+                                            <button type="submit" name="delete_module" class="btn btn-sm btn-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                                 <div class="card-body">
@@ -533,10 +538,11 @@ if (isset($_GET['delete_lesson']) && isset($_GET['lesson_id'])) {
                                                 <small class="text-muted ms-2"><?php echo $lesson['video_duration']; ?> min</small>
                                             </div>
                                             <div>
-                                                <a href="?delete_lesson=1&lesson_id=<?php echo $lesson['id']; ?>&id=<?php echo $course_id; ?>" 
-                                                   class="btn btn-sm btn-danger" onclick="return confirm('Delete this lesson?')">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Delete this lesson?')">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="lesson_id" value="<?php echo (int)$lesson['id']; ?>">
+                                                    <button type="submit" name="delete_lesson" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                                                </form>
                                             </div>
                                         </li>
                                         <li class="list-group-item bg-light">

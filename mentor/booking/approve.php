@@ -6,7 +6,13 @@ require_once '../../config/auth.php';
 
 requireMentor();
 
-$booking_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$booking_id = (int)($_POST['id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The booking action could not be verified.'];
+    redirect('index.php');
+}
+
 $user_id = getUserId();
 
 // Get booking details
@@ -34,12 +40,14 @@ if (!$booking) {
 
 // Approve booking
 $stmt = $pdo->prepare("
-    UPDATE bookings 
-    SET status = 'approved' 
-    WHERE id = ?
+    UPDATE bookings b 
+    JOIN sessions s ON s.id = b.session_id 
+    SET b.status = 'approved' 
+    WHERE b.id = ? 
+      AND s.mentor_id = ?
 ");
 
-$stmt->execute([$booking_id]);
+$stmt->execute([$booking_id, $user_id]);
 
 // Send notification to student
 $stmt = $pdo->prepare("

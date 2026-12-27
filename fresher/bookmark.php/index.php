@@ -20,8 +20,9 @@ $stmt->execute([$user_id]);
 $bookmarks = $stmt->fetchAll();
 
 // Remove bookmark
-if (isset($_GET['remove']) && isset($_GET['id'])) {
-    $course_id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['remove_bookmark'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $course_id = (int)$_POST['course_id'];
     $stmt = $pdo->prepare("DELETE FROM wishlist WHERE fresher_id = ? AND course_id = ?");
     $stmt->execute([$user_id, $course_id]);
     $_SESSION['alert'] = [
@@ -71,17 +72,18 @@ if (isset($_GET['remove']) && isset($_GET['id'])) {
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="badge bg-secondary"><?php echo getCourseLevel($bookmark['level']); ?></span>
-                                    <span class="fw-bold">$<?php echo number_format($bookmark['price'], 2); ?></span>
+                                    <span class="fw-bold"><?php echo formatNpr($bookmark['price']); ?></span>
                                 </div>
                             </div>
                             <div class="course-card-footer">
                                 <a href="../../public/course-detail.php?id=<?php echo $bookmark['course_id']; ?>" class="btn btn-sm btn-primary">
                                     View Course
                                 </a>
-                                <a href="?remove=1&id=<?php echo $bookmark['course_id']; ?>" class="btn btn-sm btn-outline-danger" 
-                                   onclick="return confirm('Remove bookmark?')">
-                                    <i class="fas fa-times"></i>
-                                </a>
+                                <form method="POST" class="d-inline" onsubmit="return confirm('Remove bookmark?')">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="course_id" value="<?php echo (int)$bookmark['course_id']; ?>">
+                                    <button type="submit" name="remove_bookmark" class="btn btn-sm btn-outline-danger"><i class="fas fa-times"></i></button>
+                                </form>
                             </div>
                         </div>
                     </div>

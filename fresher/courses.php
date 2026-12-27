@@ -15,6 +15,7 @@ $level = isset($_GET['level']) ? sanitize($_GET['level']) : null;
 $query = "SELECT c.*, u.full_name as mentor_name, u.avatar, u.title as mentor_title,
                  f.name as field_name, f.icon as field_icon,
                  (SELECT COUNT(*) FROM enrollments WHERE course_id = c.id AND status != 'dropped') as enrollment_count,
+                 (SELECT COUNT(*) FROM course_lessons cl JOIN course_modules cm ON cm.id = cl.module_id WHERE cm.course_id = c.id) as total_lessons,
                  (SELECT AVG(rating) FROM ratings WHERE mentor_id = c.mentor_id) as avg_rating
           FROM courses c 
           JOIN users u ON c.mentor_id = u.id 
@@ -146,7 +147,7 @@ $enrolled_courses = $stmt->fetchAll(PDO::FETCH_COLUMN);
                                 
                                 <div class="d-flex justify-content-between align-items-center mt-3">
                                     <div>
-                                        <span class="fw-bold text-primary">$<?php echo number_format($course['price'], 2); ?></span>
+                                        <span class="fw-bold text-primary"><?php echo formatNpr($course['price']); ?></span>
                                         <?php if ($course['avg_rating']): ?>
                                             <div class="text-warning small">
                                                 <?php for ($i = 1; $i <= 5; $i++): ?>
@@ -163,9 +164,15 @@ $enrolled_courses = $stmt->fetchAll(PDO::FETCH_COLUMN);
                                 
                                 <div class="mt-3">
                                     <?php if ($is_enrolled): ?>
-                                        <a href="learning/my-course.php" class="btn btn-success w-100">
-                                            <i class="fas fa-play"></i> Continue Learning
-                                        </a>
+                                        <?php if ((int)($course['total_lessons'] ?? 0) === 0): ?>
+                                            <button type="button" class="btn btn-secondary w-100" disabled>
+                                                <i class="fas fa-clock"></i> Lessons coming soon
+                                            </button>
+                                        <?php else: ?>
+                                            <a href="learning/my-course.php" class="btn btn-success w-100">
+                                                <i class="fas fa-play"></i> Continue Learning
+                                            </a>
+                                        <?php endif; ?>
                                     <?php else: ?>
                                         <a href="../public/course-detail.php?id=<?php echo $course['id']; ?>" class="btn btn-primary w-100">
                                             <i class="fas fa-eye"></i> View Course

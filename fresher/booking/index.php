@@ -72,8 +72,9 @@ foreach ($bookings as $booking) {
 }
 
 // Handle cancellation
-if (isset($_GET['cancel']) && isset($_GET['id'])) {
-    $booking_id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $booking_id = (int)$_POST['booking_id'];
     $stmt = $pdo->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND fresher_id = ?");
     $stmt->execute([$booking_id, $user_id]);
     
@@ -82,8 +83,8 @@ if (isset($_GET['cancel']) && isset($_GET['id'])) {
                            FROM bookings b 
                            JOIN sessions s ON b.session_id = s.id 
                            JOIN users u ON s.mentor_id = u.id 
-                           WHERE b.id = ?");
-    $stmt->execute([$booking_id]);
+                           WHERE b.id = ? AND b.fresher_id = ?");
+    $stmt->execute([$booking_id, $user_id]);
     $booking_data = $stmt->fetch();
     
     if ($booking_data) {
@@ -244,17 +245,25 @@ if (isset($_GET['cancel']) && isset($_GET['id'])) {
                                         <?php endif; ?>
                                         
                                         <?php if ($is_pending): ?>
-                                            <a href="?cancel=1&id=<?php echo $booking['id']; ?>" class="btn btn-outline-danger" 
+                                            <form action="" method="post" class="d-inline">
+                                                <input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <button type="submit" name="cancel_booking" class="btn btn-outline-danger" 
                                                onclick="return confirm('Cancel this booking request?')">
                                                 <i class="fas fa-times"></i> Cancel Request
-                                            </a>
+                                            </button>
+                                            </form>
                                         <?php endif; ?>
                                         
                                         <?php if ($is_upcoming): ?>
-                                            <a href="?cancel=1&id=<?php echo $booking['id']; ?>" class="btn btn-outline-danger" 
+                                            <form action="" method="post" class="d-inline">
+                                                <input type="hidden" name="booking_id" value="<?php echo $booking['id']; ?>">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <button type="submit" name="cancel_booking" class="btn btn-outline-danger" 
                                                onclick="return confirm('Cancel this booking?')">
                                                 <i class="fas fa-times"></i> Cancel Booking
-                                            </a>
+                                            </button>
+                                            </form>
                                         <?php endif; ?>
                                         
                                         <?php if ($is_completed && !$booking['rating']): ?>
@@ -286,7 +295,16 @@ if (isset($_GET['cancel']) && isset($_GET['id'])) {
 function rateBooking(bookingId) {
     const rating = prompt('Rate this session (1-5 stars):');
     if (rating && rating >= 1 && rating <= 5) {
-        window.location.href = 'rate.php?booking=' + bookingId + '&rating=' + rating;
+        const tokenInput = document.querySelector('input[name="csrf_token"]');
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = 'rate.php';
+        const fields = {csrf_token: tokenInput ? tokenInput.value : '', booking: bookingId, rating: rating};
+        Object.entries(fields).forEach(([name, value]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden'; input.name = name; input.value = value; form.appendChild(input);
+        });
+        document.body.appendChild(form); form.submit();
     }
 }
 </script>

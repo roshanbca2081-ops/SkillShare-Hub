@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_session'])) {
                                                 <?php if ($session['is_free']): ?>
                                                     <span class="badge bg-success">Free</span>
                                                 <?php else: ?>
-                                                    <span class="fw-bold">$<?php echo number_format($session['price'], 2); ?></span>
+                                                    <span class="fw-bold"><?php echo formatNpr($session['price']); ?></span>
                                                 <?php endif; ?>
                                             </p>
                                         </div>
@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_session'])) {
                                         <?php if ($session['is_free']): ?>
                                             <span class="badge bg-success">Free</span>
                                         <?php else: ?>
-                                            <span class="fw-bold">$<?php echo number_format($session['price'], 2); ?></span>
+                                            <span class="fw-bold"><?php echo formatNpr($session['price']); ?></span>
                                         <?php endif; ?>
                                         <a href="booking.php?session=<?php echo $session['id']; ?>" class="btn btn-sm btn-primary">
                                             <i class="fas fa-calendar-plus"></i> Book

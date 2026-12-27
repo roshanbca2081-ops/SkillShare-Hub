@@ -28,11 +28,7 @@ function redirect($url)
  */
 function sanitize($value)
 {
-    return htmlspecialchars(
-        trim((string)$value),
-        ENT_QUOTES,
-        'UTF-8'
-    );
+    return trim(html_entity_decode((string)$value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 }
 
 /**
@@ -461,6 +457,15 @@ function formatCurrency($amount, $currency = 'Rs. ')
         (float)$amount,
         2
     );
+}
+
+
+/**
+ * Format NPR currency.
+ */
+function formatNpr($amount, $decimals = 2)
+{
+    return 'NPR ' . number_format((float)$amount, $decimals, '.', ',');
 }
 
 

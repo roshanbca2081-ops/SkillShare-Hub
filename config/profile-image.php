@@ -1,50 +1,35 @@
 <?php
+require_once __DIR__ . '/upload-security.php';
+
 /**
  * Validate, store, and save a user's profile image.
  * Returns its project-relative public path after the database update succeeds.
  */
 function saveUserProfileImage(PDO $pdo, $userId, array $upload)
 {
-    if (!isset($upload['error']) || (int)$upload['error'] !== UPLOAD_ERR_OK) {
-        $uploadErrors = [
-            UPLOAD_ERR_INI_SIZE => 'The image exceeds the server upload limit.',
-            UPLOAD_ERR_FORM_SIZE => 'The image exceeds the upload limit.',
-            UPLOAD_ERR_PARTIAL => 'The image upload was incomplete. Please try again.',
-            UPLOAD_ERR_NO_FILE => 'Choose an image to upload.',
-            UPLOAD_ERR_NO_TMP_DIR => 'The server upload directory is missing.',
-            UPLOAD_ERR_CANT_WRITE => 'The server could not save the image.',
-            UPLOAD_ERR_EXTENSION => 'The server rejected this image upload.',
-        ];
-        $errorCode = (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE);
-        throw new RuntimeException($uploadErrors[$errorCode] ?? 'The image could not be uploaded.');
-    }
-
     $temporaryPath = (string)($upload['tmp_name'] ?? '');
-    if ($temporaryPath === '' || !is_uploaded_file($temporaryPath)) {
-        throw new RuntimeException('The uploaded image could not be verified. Please select it again.');
+    if ($temporaryPath !== '' && is_uploaded_file($temporaryPath)) {
+        $imageInfo = @getimagesize($temporaryPath);
+        if ($imageInfo === false || empty($imageInfo['mime'])) {
+            throw new RuntimeException('The selected file is not a valid image.');
+        }
     }
 
-    $maxBytes = 2 * 1024 * 1024;
-    if ((int)($upload['size'] ?? 0) < 1 || (int)$upload['size'] > $maxBytes) {
-        throw new RuntimeException('Profile images must be smaller than 2 MB.');
-    }
+    $stored = secureStoreUpload(
+        $upload,
+        'profiles',
+        [
+            'image/jpeg' => ['jpg', 'jpeg'],
+            'image/png' => ['png'],
+            'image/gif' => ['gif'],
+            'image/webp' => ['webp'],
+        ],
+        2 * 1024 * 1024,
+        'user_' . (int)$userId
+    );
 
-    $imageInfo = @getimagesize($temporaryPath);
-    if ($imageInfo === false || empty($imageInfo['mime'])) {
-        throw new RuntimeException('The selected file is not a valid image.');
-    }
-
-    $extensionByMime = [
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/gif' => 'gif',
-        'image/webp' => 'webp',
-    ];
-    $mime = strtolower((string)$imageInfo['mime']);
-    if (!isset($extensionByMime[$mime])) {
-        throw new RuntimeException('Use a JPEG, PNG, GIF, or WEBP image.');
-    }
-
+    $relativePath = $stored['relative_path'];
+    $absolutePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
     $projectRoot = dirname(__DIR__);
     $uploadDirectory = $projectRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'profiles';
     if (!is_dir($uploadDirectory) && !@mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
@@ -52,13 +37,6 @@ function saveUserProfileImage(PDO $pdo, $userId, array $upload)
     }
     if (!is_writable($uploadDirectory)) {
         throw new RuntimeException('The profile image folder is not writable. Check folder permissions.');
-    }
-
-    $fileName = 'user_' . (int)$userId . '_' . bin2hex(random_bytes(12)) . '.' . $extensionByMime[$mime];
-    $absolutePath = $uploadDirectory . DIRECTORY_SEPARATOR . $fileName;
-    $relativePath = 'uploads/profiles/' . $fileName;
-    if (!move_uploaded_file($temporaryPath, $absolutePath)) {
-        throw new RuntimeException('The profile image could not be saved. Check folder permissions and try again.');
     }
 
     try {

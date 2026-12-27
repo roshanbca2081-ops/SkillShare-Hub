@@ -157,13 +157,16 @@ foreach ($bookings as $b) {
                                                     <i class="fas fa-eye"></i>
                                                 </a>
                                                 <?php if ($booking['status'] === 'pending'): ?>
-                                                    <a href="approve.php?id=<?php echo $booking['id']; ?>" class="btn btn-success">
-                                                        <i class="fas fa-check"></i>
-                                                    </a>
-                                                    <a href="reject.php?id=<?php echo $booking['id']; ?>" class="btn btn-danger" 
-                                                       onclick="return confirm('Reject this booking?')">
-                                                        <i class="fas fa-times"></i>
-                                                    </a>
+                                                    <form method="POST" action="approve.php" class="d-inline">
+                                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <input type="hidden" name="id" value="<?php echo (int)$booking['id']; ?>">
+                                                        <button type="submit" class="btn btn-success"><i class="fas fa-check"></i></button>
+                                                    </form>
+                                                    <form method="POST" action="reject.php" class="d-inline" onsubmit="return confirm('Reject this booking?')">
+                                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <input type="hidden" name="id" value="<?php echo (int)$booking['id']; ?>">
+                                                        <button type="submit" class="btn btn-danger"><i class="fas fa-times"></i></button>
+                                                    </form>
                                                 <?php endif; ?>
                                             </div>
                                         </td>

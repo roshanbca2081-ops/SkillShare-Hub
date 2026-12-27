@@ -29,6 +29,9 @@ switch ($action) {
         break;
         
     case 'mark_read':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            http_response_code(403); echo json_encode(['success'=>false,'message'=>'CSRF validation failed']); exit();
+        }
         $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
         $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?");
         $success = $stmt->execute([$id, $user_id]);
@@ -36,6 +39,9 @@ switch ($action) {
         break;
         
     case 'mark_all_read':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            http_response_code(403); echo json_encode(['success'=>false,'message'=>'CSRF validation failed']); exit();
+        }
         $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ?");
         $success = $stmt->execute([$user_id]);
         echo json_encode(['success' => $success]);

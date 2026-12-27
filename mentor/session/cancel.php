@@ -7,7 +7,12 @@ require_once '../../config/auth.php';
 requireMentor();
 
 $user_id = getUserId();
-$session_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$session_id = (int)($_POST['id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The cancellation could not be verified.'];
+    redirect('index.php');
+}
 
 if (!$session_id) {
     redirect('index.php');

@@ -34,8 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $password = (string)$_POST['password'];
             $loginQueryFailed = false;
         
+            $mentorStatusColumn = (bool)$pdo->query("SHOW COLUMNS FROM users LIKE 'mentor_status'")->fetch();
+            $loginSelect = $mentorStatusColumn
+                ? 'SELECT id, full_name, email, password, role, is_active, mentor_status FROM users WHERE email = ? LIMIT 1'
+                : 'SELECT id, full_name, email, password, role, is_active, \'approved\' AS mentor_status FROM users WHERE email = ? LIMIT 1';
+        
             try {
-                $stmt = $pdo->prepare('SELECT id, full_name, email, password, role, is_active FROM users WHERE email = ? LIMIT 1');
+                $stmt = $pdo->prepare($loginSelect);
                 $stmt->execute([$email]);
                 $user = $stmt->fetch();
             } catch (PDOException $e) {
@@ -73,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
                     switch ($user['role']) {
                         case 'admin': redirect('admin/dashboard.php');
-                        case 'mentor': redirect('mentor/dashboard.php');
+                        case 'mentor': redirect(($user['mentor_status'] ?? 'approved') === 'approved' ? 'mentor/dashboard.php' : 'mentor/pending.php');
                         case 'fresher': redirect('fresher/dashboard.php');
                         default:
                             unset($_SESSION['user_id'], $_SESSION['full_name'], $_SESSION['role'], $_SESSION['email']);

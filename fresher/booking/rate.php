@@ -7,8 +7,13 @@ require_once '../../config/auth.php';
 
 requireFresher();
 
-$booking_id = isset($_GET['booking']) ? (int)$_GET['booking'] : 0;
-$rating_value = isset($_GET['rating']) ? (int)$_GET['rating'] : 0;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    $_SESSION['alert'] = ['type'=>'danger','icon'=>'exclamation-circle','message'=>'The rating could not be verified.'];
+    redirect('index.php');
+}
+
+$booking_id = (int)($_POST['booking'] ?? 0);
+$rating_value = (int)($_POST['rating'] ?? 0);
 
 if ($rating_value < 1 || $rating_value > 5) {
     redirect('index.php');

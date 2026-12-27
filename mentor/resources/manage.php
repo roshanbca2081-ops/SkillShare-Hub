@@ -19,8 +19,13 @@ $stmt->execute([$user_id]);
 $resources = $stmt->fetchAll();
 
 // Handle delete
-if (isset($_GET['delete']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_resource'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The resource action could not be verified.'];
+        redirect('manage.php');
+    }
+
+    $id = (int)$_POST['id'];
     
     // Get file path
     $stmt = $pdo->prepare("SELECT file_url FROM resources WHERE id = ? AND mentor_id = ?");
@@ -48,8 +53,13 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
 }
 
 // Handle toggle public
-if (isset($_GET['toggle']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_visibility'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The resource action could not be verified.'];
+        redirect('manage.php');
+    }
+
+    $id = (int)$_POST['id'];
     $stmt = $pdo->prepare("UPDATE resources SET is_public = NOT is_public WHERE id = ? AND mentor_id = ?");
     $stmt->execute([$id, $user_id]);
     redirect('manage.php');
@@ -109,13 +119,21 @@ if (isset($_GET['toggle']) && isset($_GET['id'])) {
                                                 <a href="edit.php?id=<?php echo $resource['id']; ?>" class="btn btn-warning">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
-                                                <a href="?toggle=1&id=<?php echo $resource['id']; ?>" class="btn btn-info">
-                                                    <i class="fas fa-<?php echo $resource['is_public'] ? 'lock' : 'unlock'; ?>"></i>
-                                                </a>
-                                                <a href="?delete=1&id=<?php echo $resource['id']; ?>" class="btn btn-danger" 
-                                                   onclick="return confirm('Delete this resource?')">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
+                                                <form action="" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="<?php echo $resource['id']; ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                                                    <button type="submit" name="toggle_visibility" class="btn btn-info">
+                                                        <i class="fas fa-<?php echo $resource['is_public'] ? 'lock' : 'unlock'; ?>"></i>
+                                                    </button>
+                                                </form>
+                                                <form action="" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="<?php echo $resource['id']; ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                                                    <button type="submit" name="delete_resource" class="btn btn-danger" 
+                                                       onclick="return confirm('Delete this resource?')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
                                             </div>
                                         </td>
                                     </tr>

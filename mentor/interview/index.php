@@ -33,6 +33,8 @@ $questions = $stmt->fetchAll();
 $fields = $pdo->query("SELECT * FROM academic_fields WHERE is_active = 1 ORDER BY name")->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_question'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    
     $question = sanitize($_POST['question']);
     $answer = sanitize($_POST['answer']);
     $field_id = (int)$_POST['field_id'];
@@ -52,15 +54,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_question'])) {
     redirect('index.php');
 }
 
-if (isset($_GET['toggle']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_question'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $id = (int)$_POST['id'];
     $stmt = $pdo->prepare("UPDATE interview_questions SET is_published = NOT is_published WHERE id = ? AND mentor_id = ?");
     $stmt->execute([$id, $user_id]);
     redirect('index.php');
 }
 
-if (isset($_GET['delete']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_question'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $id = (int)$_POST['id'];
     $stmt = $pdo->prepare("DELETE FROM interview_questions WHERE id = ? AND mentor_id = ?");
     $stmt->execute([$id, $user_id]);
     $_SESSION['alert'] = [
@@ -134,17 +138,24 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                             </div>
                             <div class="card-footer bg-transparent">
                                 <div class="btn-group btn-group-sm">
-                                    <a href="?toggle=1&id=<?php echo $question['id']; ?>" class="btn btn-info">
-                                        <i class="fas fa-<?php echo $question['is_published'] ? 'eye-slash' : 'eye'; ?>"></i>
-                                        <?php echo $question['is_published'] ? 'Unpublish' : 'Publish'; ?>
-                                    </a>
+                                    <form method="POST" class="d-inline">
+                                        <input type="hidden" name="id" value="<?php echo $question['id']; ?>">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                                        <button type="submit" name="toggle_question" class="btn btn-info">
+                                            <i class="fas fa-<?php echo $question['is_published'] ? 'eye-slash' : 'eye'; ?>"></i>
+                                            <?php echo $question['is_published'] ? 'Unpublish' : 'Publish'; ?>
+                                        </button>
+                                    </form>
                                     <a href="edit.php?id=<?php echo $question['id']; ?>" class="btn btn-warning">
                                         <i class="fas fa-edit"></i>
                                     </a>
-                                    <a href="?delete=1&id=<?php echo $question['id']; ?>" class="btn btn-danger" 
-                                       onclick="return confirm('Delete this question?')">
-                                        <i class="fas fa-trash"></i>
-                                    </a>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete this question?')">
+                                        <input type="hidden" name="id" value="<?php echo $question['id']; ?>">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                                        <button type="submit" name="delete_question" class="btn btn-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
@@ -171,6 +182,7 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Question <span class="text-danger">*</span></label>

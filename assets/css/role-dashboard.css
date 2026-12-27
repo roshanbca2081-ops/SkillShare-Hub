@@ -226,6 +226,8 @@ body.mentor-dashboard-page .role-section-navbar .navbar-collapse {
 
 body.mentor-dashboard-page .role-section-navbar .navbar-nav {
     align-items: center;
+    width: 100%;
+    justify-content: flex-end;
 }
 
 body.mentor-dashboard-page .role-section-navbar .navbar-nav .dropdown-toggle {
@@ -385,8 +387,8 @@ body.admin-dashboard-page .admin-table-wrap { padding: 19px; }
     body.mentor-dashboard-page .mentor-role-sidebar,
     body.admin-dashboard-page .admin-sidebar { width: 210px; }
 
-    body.mentor-dashboard-page .container-fluid > .row > .col-md-9.col-lg-10 { width: calc(100% - 210px); flex-basis: calc(100% - 210px); margin-left: 210px !important; }
-    body.mentor-dashboard-page .container-fluid > .row > .sidebar:not(.role-section-sidebar) .mentor-role-sidebar { width: 210px; }
+    body.mentor-dashboard_page .container-fluid > .row > .col-md-9.col-lg-10 { width: calc(100% - 210px); flex-basis: calc(100% - 210px); margin-left: 210px !important; }
+    body.mentor-dashboard_page .container-fluid > .row > .sidebar:not(.role-section-sidebar) .mentor-role-sidebar { width: 210px; }
     body.mentor-dashboard-page .navbar-glass.role-section-navbar,
     body.admin-dashboard-page .admin-role-topbar { width: calc(100% - 210px - 30px); margin-left: 224px; }
     body.admin-dashboard-page .admin-main { margin-left: 210px; }

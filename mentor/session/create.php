@@ -19,14 +19,17 @@ $errors = [];
 $success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_session'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The session request could not be verified.'];
+        redirect('create.php');
+    }
+    
     $title        = sanitize($_POST['title']);
     $description  = sanitize($_POST['description']);
     $course_id    = isset($_POST['course_id']) && $_POST['course_id'] !== '' ? (int)$_POST['course_id'] : null;
     $scheduled_at = $_POST['scheduled_at'];
     $duration     = (int)$_POST['duration'];
     $max_participants = (int)$_POST['max_participants'];
-    $meeting_link = sanitize($_POST['meeting_link']);
-    $meeting_id   = sanitize($_POST['meeting_id']);
     $session_type = sanitize($_POST['session_type'] ?? 'group');
     $is_free      = isset($_POST['is_free']) ? 1 : 0;
     $price        = $is_free ? 0.00 : (float)$_POST['price'];
@@ -40,18 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_session'])) {
     if ($max_participants < 1) $errors[] = 'Max participants must be at least 1.';
     if ($session_type === 'one_on_one') $max_participants = 1;
     if (!$is_free && $price < 0) $errors[] = 'Price cannot be negative.';
-    if (!empty($meeting_link) && !filter_var($meeting_link, FILTER_VALIDATE_URL)) {
-        $errors[] = 'Please enter a valid meeting URL.';
-    }
     
     if (empty($errors)) {
+        // Generate Jitsi room name
+        $meetingLink = 'https://meet.jit.si/skhub-' . bin2hex(random_bytes(16));
+        $meetingId = basename(parse_url($meetingLink, PHP_URL_PATH));
+        
         $stmt = $pdo->prepare("INSERT INTO sessions 
             (mentor_id, course_id, title, description, scheduled_at, duration, max_participants, 
              meeting_link, meeting_id, is_free, price, status) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled')");
         $stmt->execute([
             $user_id, $course_id, $title, $description, $scheduled_at, $duration, 
-            $max_participants, $meeting_link, $meeting_id, $is_free, $price
+            $max_participants, $meetingLink, $meetingId, $is_free, $price
         ]);
         $new_session_id = $pdo->lastInsertId();
         
@@ -70,8 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_session'])) {
     }
 }
 
-// Generate default meeting ID
-$default_meeting_id = 'skhub_' . strtolower(substr(md5(uniqid()), 0, 8));
+// Meeting room controls are server-generated.
 ?>
 <?php include '../../includes/header.php'; ?>
 <?php include '../../includes/navbar.php'; ?>
@@ -107,6 +110,7 @@ $default_meeting_id = 'skhub_' . strtolower(substr(md5(uniqid()), 0, 8));
                 <!-- Form -->
                 <div class="col-lg-8">
                     <form method="POST" id="sessionForm" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                         <!-- Basic Info -->
                         <div class="card border-0 shadow-sm mb-4">
                             <div class="card-header bg-transparent py-3">
@@ -197,37 +201,13 @@ $default_meeting_id = 'skhub_' . strtolower(substr(md5(uniqid()), 0, 8));
                             </div>
                         </div>
 
-                        <!-- Meeting Details -->
+                        <!-- Secure Meeting Room -->
                         <div class="card border-0 shadow-sm mb-4">
                             <div class="card-header bg-transparent py-3">
-                                <h6 class="mb-0 fw-semibold">
-                                    <i class="fas fa-video text-primary me-2"></i>Meeting Details
-                                </h6>
+                                <h6 class="mb-0 fw-semibold"><i class="fas fa-shield-halved text-primary me-2"></i>Secure Meeting Room</h6>
                             </div>
                             <div class="card-body p-4">
-                                <div class="mb-3">
-                                    <label class="form-label fw-medium">Meeting Link</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fas fa-link"></i></span>
-                                        <input type="url" name="meeting_link" class="form-control" 
-                                               placeholder="https://meet.google.com/xyz-abc-def"
-                                               value="<?php echo htmlspecialchars($_POST['meeting_link'] ?? ''); ?>">
-                                    </div>
-                                    <div class="form-text">Paste your Zoom, Google Meet, Jitsi, or Teams link.</div>
-                                </div>
-                                <div class="mb-0">
-                                    <label class="form-label fw-medium">Meeting ID / Room Name</label>
-                                    <div class="input-group">
-                                        <input type="text" name="meeting_id" class="form-control" id="meetingId"
-                                               value="<?php echo htmlspecialchars($_POST['meeting_id'] ?? $default_meeting_id); ?>">
-                                        <button type="button" class="btn btn-outline-secondary" onclick="generateMeetingId()" title="Generate new ID">
-                                            <i class="fas fa-sync-alt"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-outline-secondary" onclick="copyMeetingId()" title="Copy ID">
-                                            <i class="fas fa-copy"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                                <p class="text-muted mb-0">A unique, hard-to-guess Jitsi room link is generated automatically when this session is created. Only the mentor and approved freshers can open it.</p>
                             </div>
                         </div>
 
@@ -254,7 +234,7 @@ $default_meeting_id = 'skhub_' . strtolower(substr(md5(uniqid()), 0, 8));
                                 <div id="priceField" <?php echo isset($_POST['is_free']) ? 'style="display:none"' : ''; ?>>
                                     <label class="form-label fw-medium">Price</label>
                                     <div class="input-group" style="max-width: 200px;">
-                                        <span class="input-group-text">$</span>
+                                        <span class="input-group-text">NPR</span>
                                         <input type="number" name="price" class="form-control" 
                                                value="<?php echo $_POST['price'] ?? '0.00'; ?>" 
                                                step="0.01" min="0" max="9999">
@@ -382,27 +362,6 @@ document.getElementById('isFree').addEventListener('change', function() {
         freeBadge.style.display = 'none';
     }
 });
-
-// Generate meeting ID
-function generateMeetingId() {
-    var chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    var id = 'skhub_';
-    for (var i = 0; i < 8; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
-    document.getElementById('meetingId').value = id;
-}
-
-// Copy meeting ID
-function copyMeetingId() {
-    var input = document.getElementById('meetingId');
-    input.select();
-    document.execCommand('copy');
-    
-    // Feedback
-    var btn = input.nextElementSibling.nextElementSibling;
-    var original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check text-success"></i>';
-    setTimeout(function() { btn.innerHTML = original; }, 1500);
-}
 
 // Form validation highlight
 document.getElementById('sessionForm').addEventListener('submit', function(e) {

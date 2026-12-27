@@ -14,7 +14,9 @@ function requireLogin() {
 
     global $pdo;
     try {
-        $stmt = $pdo->prepare('SELECT id, full_name, email, role, is_active FROM users WHERE id = ? LIMIT 1');
+        $mentorStatusColumn = (bool)$pdo->query("SHOW COLUMNS FROM users LIKE 'mentor_status'")->fetch();
+        $selectStatus = $mentorStatusColumn ? ', mentor_status' : ", 'approved' AS mentor_status";
+        $stmt = $pdo->prepare('SELECT id, full_name, email, role, is_active' . $selectStatus . ' FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([getUserId()]);
         $user = $stmt->fetch();
     } catch (Throwable $e) {
@@ -57,6 +59,18 @@ function requireAdmin() {
 
 function requireMentor() {
     requireRole('mentor');
+
+    global $pdo;
+    $mentorStatusColumn = (bool)$pdo->query("SHOW COLUMNS FROM users LIKE 'mentor_status'")->fetch();
+    if ($mentorStatusColumn) {
+        $stmt = $pdo->prepare("SELECT mentor_status FROM users WHERE id = ? AND role = 'mentor' LIMIT 1");
+        $stmt->execute([getUserId()]);
+        $status = $stmt->fetchColumn();
+        if ($status !== false && $status !== 'approved') {
+            header('Location: ' . appUrl('mentor/pending.php'));
+            exit();
+        }
+    }
 }
 
 function requireFresher() {

@@ -4,6 +4,7 @@ require_once '../../config/database.php';
 require_once '../../config/session.php';
 require_once '../../config/functions.php';
 require_once '../../config/auth.php';
+require_once '../../config/upload-security.php';
 
 requireFresher();
 
@@ -76,119 +77,81 @@ if ($chat_user_id) {
     }
 }
 
-// Send message
+// Send message or file attachment
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_message'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The message could not be verified. Reload the page and try again.'];
+        redirect('index.php');
+    }
+
     $receiver_id = (int)$_POST['receiver_id'];
-    $message = sanitize($_POST['message']);
-    
-    if (empty($message)) {
-        $_SESSION['alert'] = [
-            'type' => 'danger',
-            'icon' => 'exclamation-circle',
-            'message' => 'Please enter a message.'
-        ];
-    } elseif ($receiver_id) {
-        // Check if receiver exists
+    $message = sanitize($_POST['message'] ?? '');
+    $hasAttachment = isset($_FILES['file_attachment']) && (int)$_FILES['file_attachment']['error'] !== UPLOAD_ERR_NO_FILE;
+
+    if ($receiver_id < 1) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'Please select a valid conversation.'];
+    } else {
         $stmt = $pdo->prepare("SELECT id, full_name FROM users WHERE id = ? AND is_active = 1");
         $stmt->execute([$receiver_id]);
         $receiver = $stmt->fetch();
-        
-        if ($receiver) {
+
+        if (!$receiver) {
+            $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'User not found or inactive.'];
+        } elseif ($hasAttachment) {
+            try {
+                $stored = secureStoreUpload(
+                    $_FILES['file_attachment'],
+                    'messages',
+                    [
+                        'image/jpeg' => ['jpg', 'jpeg'],
+                        'image/png' => ['png'],
+                        'image/gif' => ['gif'],
+                        'application/pdf' => ['pdf'],
+                        'application/msword' => ['doc'],
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+                    ],
+                    10 * 1024 * 1024,
+                    'msg_' . $user_id . '_' . $receiver_id
+                );
+
+                $originalName = basename((string)($_FILES['file_attachment']['name'] ?? 'attachment'));
+                $messageText = '[File: ' . sanitize($originalName) . '] - ' . $stored['relative_path'];
+                $stmt = $pdo->prepare("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)");
+                $stmt->execute([$user_id, $receiver_id, $messageText]);
+
+                $stmt = $pdo->prepare("INSERT INTO notifications (user_id, type, title, message, link)
+                                       VALUES (?, 'message', 'New File', CONCAT(?, ' sent you a file'), CONCAT('fresher/message/index.php?user_id=', ?))");
+                $stmt->execute([$receiver_id, getUserName(), $user_id]);
+
+                redirect('index.php?user_id=' . $receiver_id);
+            } catch (Throwable $e) {
+                $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => $e->getMessage()];
+            }
+        } elseif ($message !== '') {
             $stmt = $pdo->prepare("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)");
             $stmt->execute([$user_id, $receiver_id, $message]);
-            
-            // Create notification for receiver
-            $stmt = $pdo->prepare("INSERT INTO notifications (user_id, type, title, message, link) 
-                                   VALUES (?, 'message', 'New Message', 
-                                           CONCAT(?, ' sent you a message'), 
-                                            CONCAT('fresher/message/index.php?user_id=', ?))");
+
+            $stmt = $pdo->prepare("INSERT INTO notifications (user_id, type, title, message, link)
+                                   VALUES (?, 'message', 'New Message', CONCAT(?, ' sent you a message'), CONCAT('fresher/message/index.php?user_id=', ?))");
             $stmt->execute([$receiver_id, getUserName(), $user_id]);
-            
-            // Redirect to refresh chat
+
             redirect('index.php?user_id=' . $receiver_id);
         } else {
-            $_SESSION['alert'] = [
-                'type' => 'danger',
-                'icon' => 'exclamation-circle',
-                'message' => 'User not found or inactive.'
-            ];
+            $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'Please enter a message or attach a file.'];
         }
-    }
-}
-
-// Handle file upload
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_file'])) {
-    $receiver_id = (int)$_POST['receiver_id'];
-    
-    if (isset($_FILES['file_attachment']) && $_FILES['file_attachment']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = '../../uploads/messages/';
-        if (!file_exists($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        
-        $allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-        $max_size = 10 * 1024 * 1024; // 10MB
-        
-        if (!in_array($_FILES['file_attachment']['type'], $allowed_types)) {
-            $_SESSION['alert'] = [
-                'type' => 'danger',
-                'icon' => 'exclamation-circle',
-                'message' => 'File type not allowed. Please upload images, PDFs, or Word documents.'
-            ];
-        } elseif ($_FILES['file_attachment']['size'] > $max_size) {
-            $_SESSION['alert'] = [
-                'type' => 'danger',
-                'icon' => 'exclamation-circle',
-                'message' => 'File size must be less than 10MB.'
-            ];
-        } else {
-            $file_extension = pathinfo($_FILES['file_attachment']['name'], PATHINFO_EXTENSION);
-            $file_name = 'msg_' . $user_id . '_' . $receiver_id . '_' . time() . '.' . $file_extension;
-            $file_path = $upload_dir . $file_name;
-            
-            if (move_uploaded_file($_FILES['file_attachment']['tmp_name'], $file_path)) {
-                $message = "[File: " . $_FILES['file_attachment']['name'] . "] - " . $file_path;
-                $stmt = $pdo->prepare("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)");
-                $stmt->execute([$user_id, $receiver_id, $message]);
-                
-                // Create notification for receiver
-                $stmt = $pdo->prepare("INSERT INTO notifications (user_id, type, title, message, link) 
-                                       VALUES (?, 'message', 'New File', 
-                                               CONCAT(?, ' sent you a file'), 
-                                               CONCAT('fresher/message/index.php?user_id=', ?))");
-                $stmt->execute([$receiver_id, getUserName(), $user_id]);
-                
-                $_SESSION['alert'] = [
-                    'type' => 'success',
-                    'icon' => 'check-circle',
-                    'message' => 'File sent successfully!'
-                ];
-                redirect('index.php?user_id=' . $receiver_id);
-            }
-        }
-    } else {
-        $_SESSION['alert'] = [
-            'type' => 'danger',
-            'icon' => 'exclamation-circle',
-            'message' => 'Please select a file to upload.'
-        ];
     }
 }
 
 // Get unread count for sidebar
 $unread_count = getUnreadMessages($pdo, $user_id);
 
-// Handle delete conversation
-if (isset($_GET['delete']) && isset($_GET['user_id'])) {
-    $delete_user_id = (int)$_GET['user_id'];
+// Delete conversation
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_conversation'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $delete_user_id = (int)$_POST['user_id'];
     $stmt = $pdo->prepare("DELETE FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)");
     $stmt->execute([$user_id, $delete_user_id, $delete_user_id, $user_id]);
-    
-    $_SESSION['alert'] = [
-        'type' => 'warning',
-        'icon' => 'exclamation-circle',
-        'message' => 'Conversation deleted successfully.'
-    ];
+    $_SESSION['alert'] = ['type'=>'warning','icon'=>'exclamation-circle','message'=>'Conversation deleted successfully.'];
     redirect('index.php');
 }
 ?>
@@ -336,10 +299,13 @@ if (isset($_GET['delete']) && isset($_GET['user_id'])) {
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item" href="?delete=1&user_id=<?php echo $chat_user_id; ?>" 
-                                                   onclick="return confirm('Delete this conversation?')">
-                                                    <i class="fas fa-trash text-danger"></i> Delete Conversation
-                                                </a>
+                                                <form method="POST" action="" onsubmit="return confirm('Delete this conversation?')">
+                                                    <input type="hidden" name="user_id" value="<?php echo $chat_user_id; ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <button type="submit" class="dropdown-item" name="delete_conversation">
+                                                        <i class="fas fa-trash text-danger"></i> Delete Conversation
+                                                    </button>
+                                                </form>
                                             </li>
                                         </ul>
                                     </div>
@@ -424,13 +390,14 @@ if (isset($_GET['delete']) && isset($_GET['user_id'])) {
                             <div class="card-footer bg-transparent border-top">
                                 <form method="POST" enctype="multipart/form-data" id="messageForm">
                                     <input type="hidden" name="receiver_id" value="<?php echo $chat_user_id; ?>">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                     <div class="d-flex gap-2">
                                         <div class="flex-grow-1">
                                             <div class="input-group">
                                                 <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('fileInput').click()">
                                                     <i class="fas fa-paperclip"></i>
                                                 </button>
-                                                <input type="file" name="file_attachment" id="fileInput" class="d-none">
+                                                <input type="file" name="file_attachment" id="fileInput" class="d-none" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx">
                                                 <input type="text" name="message" class="form-control" 
                                                        placeholder="Type a message..." 
                                                        id="messageInput"

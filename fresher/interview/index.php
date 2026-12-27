@@ -86,19 +86,11 @@ foreach ($questions as $q) {
     elseif ($q['difficulty'] === 'hard') $stats['hard']++;
 }
 
-// Handle save/unsave only when this optional feature's table exists.
-if (isset($_GET['save'], $_GET['id']) && !$savedQuestionsAvailable) {
-    $_SESSION['alert'] = [
-        'type' => 'warning',
-        'icon' => 'exclamation-triangle',
-        'message' => 'Saved questions are not enabled in the current database. You can still browse and practice questions.',
-    ];
-    unset($_GET['save'], $_GET['id']);
-    redirect('index.php?' . http_build_query($_GET));
-}
-
-if (isset($_GET['save'], $_GET['id']) && $savedQuestionsAvailable) {
-    $question_id = (int)$_GET['id'];
+// Handle save/unsave action
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_saved'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('index.php');
+    $question_id = (int)$_POST['id'];
+    // Toggle save status
     if (in_array($question_id, $saved_questions)) {
         $stmt = $pdo->prepare("DELETE FROM interview_saved WHERE fresher_id = ? AND question_id = ?");
         $stmt->execute([$user_id, $question_id]);
@@ -273,11 +265,15 @@ if (isset($_GET['save'], $_GET['id']) && $savedQuestionsAvailable) {
                                             <i class="fas fa-eye"></i> Show Answer
                                         </button>
                                         <?php if ($savedQuestionsAvailable): ?>
-                                            <a href="?save=1&amp;id=<?php echo (int)$question['id']; ?>&amp;<?php echo htmlspecialchars(http_build_query(['field' => $field_id, 'difficulty' => $difficulty, 'category' => $category, 'search' => $search]), ENT_QUOTES, 'UTF-8'); ?>"
-                                               class="btn btn-sm <?php echo $is_saved ? 'btn-warning' : 'btn-outline-secondary'; ?>">
-                                                <i class="fas fa-bookmark" aria-hidden="true"></i>
-                                                <?php echo $is_saved ? 'Saved' : 'Save'; ?>
-                                            </a>
+                                            <form method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to <?php echo $is_saved ? 'unsave' : 'save'; ?> this question?')">
+                                                <input type="hidden" name="id" value="<?php echo (int)$question['id']; ?>">
+                                                <input type="hidden" name="toggle_saved" value="1">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                                                <button type="submit" class="btn btn-sm <?php echo $is_saved ? 'btn-warning' : 'btn-outline-secondary'; ?>">
+                                                    <i class="fas fa-bookmark" aria-hidden="true"></i>
+                                                    <?php echo $is_saved ? 'Saved' : 'Save'; ?>
+                                                </button>
+                                            </form>
                                         <?php else: ?>
                                             <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Saved-question storage is not configured">
                                                 <i class="fas fa-bookmark" aria-hidden="true"></i> Save unavailable

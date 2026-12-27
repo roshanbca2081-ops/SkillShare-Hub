@@ -4,6 +4,7 @@ require_once '../../config/database.php';
 require_once '../../config/session.php';
 require_once '../../config/functions.php';
 require_once '../../config/auth.php';
+require_once '../../config/upload-security.php';
 
 requireMentor();
 
@@ -15,62 +16,69 @@ $stmt->execute([$user_id]);
 $courses = $stmt->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_resource'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The upload could not be verified. Reload the page and try again.'];
+        redirect('upload.php');
+    }
+
     $title = sanitize($_POST['title']);
     $description = sanitize($_POST['description']);
     $course_id = (int)$_POST['course_id'];
     $is_public = isset($_POST['is_public']) ? 1 : 0;
-    
+
     $errors = [];
     if (strlen($title) < 3) $errors[] = 'Title must be at least 3 characters.';
     if (!$course_id) $errors[] = 'Please select a course.';
-    
-    if (isset($_FILES['resource_file']) && $_FILES['resource_file']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = '../../uploads/resources/';
-        if (!file_exists($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        
-        $file_ext = strtolower(pathinfo($_FILES['resource_file']['name'], PATHINFO_EXTENSION));
-        $allowed_types = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mp3', 'wav', 'zip', 'rar', 'txt'];
-        $max_size = 50 * 1024 * 1024; // 50MB
-        
-        if (!in_array($file_ext, $allowed_types)) {
-            $errors[] = 'File type not allowed. Allowed: ' . implode(', ', $allowed_types);
-        }
-        
-        if ($_FILES['resource_file']['size'] > $max_size) {
-            $errors[] = 'File size must be less than 50MB.';
-        }
-        
-        if (empty($errors)) {
-            $file_name = 'resource_' . $user_id . '_' . time() . '.' . $file_ext;
-            $file_path = $upload_dir . $file_name;
-            
-            if (move_uploaded_file($_FILES['resource_file']['tmp_name'], $file_path)) {
-                $stmt = $pdo->prepare("INSERT INTO resources (mentor_id, course_id, title, description, file_url, file_type, is_public) 
-                                       VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$user_id, $course_id, $title, $description, 'uploads/resources/' . $file_name, $file_ext, $is_public]);
-                
-                $_SESSION['alert'] = [
-                    'type' => 'success',
-                    'icon' => 'check-circle',
-                    'message' => 'Resource uploaded successfully!'
-                ];
-                redirect('index.php');
-            } else {
-                $errors[] = 'Failed to upload file.';
-            }
-        }
-    } else {
+
+    if (!isset($_FILES['resource_file']) || (int)$_FILES['resource_file']['error'] === UPLOAD_ERR_NO_FILE) {
         $errors[] = 'Please select a file to upload.';
+    } else {
+        try {
+            $stored = secureStoreUpload(
+                $_FILES['resource_file'],
+                'resources',
+                [
+                    'application/pdf' => ['pdf'],
+                    'application/msword' => ['doc'],
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+                    'application/vnd.ms-powerpoint' => ['ppt'],
+                    'application/vnd.openxmlformats-officedocument.presentationml.presentation' => ['pptx'],
+                    'application/vnd.ms-excel' => ['xls'],
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => ['xlsx'],
+                    'image/jpeg' => ['jpg', 'jpeg'],
+                    'image/png' => ['png'],
+                    'image/gif' => ['gif'],
+                    'image/webp' => ['webp'],
+                    'video/mp4' => ['mp4'],
+                    'video/webm' => ['webm'],
+                    'audio/mpeg' => ['mp3'],
+                    'audio/wav' => ['wav'],
+                    'audio/x-wav' => ['wav'],
+                    'application/zip' => ['zip'],
+                    'application/x-zip-compressed' => ['zip'],
+                    'application/vnd.rar' => ['rar'],
+                    'application/x-rar-compressed' => ['rar'],
+                    'text/plain' => ['txt'],
+                ],
+                50 * 1024 * 1024,
+                'resource_' . $user_id
+            );
+
+            if (empty($errors)) {
+                $stmt = $pdo->prepare("INSERT INTO resources (mentor_id, course_id, title, description, file_url, file_type, is_public)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$user_id, $course_id, $title, $description, $stored['relative_path'], $stored['extension'], $is_public]);
+
+                $_SESSION['alert'] = ['type' => 'success', 'icon' => 'check-circle', 'message' => 'Resource uploaded successfully!'];
+                redirect('index.php');
+            }
+        } catch (Throwable $e) {
+            $errors[] = $e->getMessage();
+        }
     }
-    
+
     if (!empty($errors)) {
-        $_SESSION['alert'] = [
-            'type' => 'danger',
-            'icon' => 'exclamation-circle',
-            'message' => implode('<br>', $errors)
-        ];
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => implode('<br>', $errors)];
     }
 }
 ?>
@@ -99,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_resource'])) {
                     <div class="card border-0 shadow-sm">
                         <div class="card-body p-4">
                             <form method="POST" enctype="multipart/form-data">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="mb-3">
                                     <label class="form-label">Resource Title <span class="text-danger">*</span></label>
                                     <input type="text" name="title" class="form-control" 
@@ -125,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_resource'])) {
                                 
                                 <div class="mb-3">
                                     <label class="form-label">File <span class="text-danger">*</span></label>
-                                    <input type="file" name="resource_file" class="form-control" required>
+                                    <input type="file" name="resource_file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mp3,.wav,.zip,.rar,.txt" required>
                                     <small class="text-muted">
                                         Allowed: PDF, DOC, PPT, Images, Videos, Audio, ZIP (Max 50MB)
                                     </small>

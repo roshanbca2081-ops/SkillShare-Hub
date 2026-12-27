@@ -280,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
                                 <div id="priceField" <?php echo $session['is_free'] ? 'style="display:none"' : ''; ?>>
                                     <label class="form-label fw-medium">Price</label>
                                     <div class="input-group" style="max-width: 200px;">
-                                        <span class="input-group-text">$</span>
+                                        <span class="input-group-text">NPR</span>
                                         <input type="number" name="price" class="form-control" 
                                                value="<?php echo $session['price']; ?>" step="0.01" min="0" max="9999">
                                     </div>
@@ -352,10 +352,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_session'])) {
                                     <i class="fas fa-users me-1"></i> Manage Bookings
                                 </a>
                                 <?php if ($session['status'] !== 'cancelled'): ?>
-                                <a href="cancel.php?id=<?php echo $session_id; ?>" class="btn btn-outline-danger btn-sm"
-                                   onclick="return confirm('Cancel this session? All bookings will be cancelled.')">
-                                    <i class="fas fa-ban me-1"></i> Cancel Session
-                                </a>
+                                <form method="POST" action="cancel.php" class="d-inline" onsubmit="return confirm('Cancel this session?')">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="id" value="<?php echo (int)$session_id; ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-times"></i> Cancel Session</button>
+                                </form>
                                 <?php endif; ?>
                             </div>
                         </div>

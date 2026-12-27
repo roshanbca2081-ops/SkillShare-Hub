@@ -593,7 +593,7 @@ h1, h2, h3, h4, h5, h6,
 .public-story-card h2 { max-width: 620px; margin: 11px 0 17px; color: #18236b; font: 750 clamp(1.7rem,3vw,2.4rem)/1.15 'Space Grotesk',sans-serif; letter-spacing: -.04em; }
 .public-story-card p { color: #65709c; font-size: .94rem; line-height: 1.8; }
 .public-story-highlight { display: flex; flex-direction: column; justify-content: center; background: linear-gradient(145deg,#fff,#f0efff 65%,#e9f4ff); }
-.public-story-icon { display: grid; width: 62px; height: 62px; place-items: center; border-radius: 18px; background: linear-gradient(135deg,#5968ff,#832fe9); color: #fff; font-size: 1.7rem; box-shadow: 0 9px 22px rgba(89,80,224,.24); }
+.public-story-icon { display: grid; width: 62px; height: 62px; place-items: center; border-radius: 18px; background: linear-gradient(135deg,#5968ff,#832fe9); color: #fff; font-size: 1.7rem; box-shadow: 0 9px 22px rgba(89, 80, 224, .24); }
 .public-story-card h3 { margin: 18px 0 8px; color: #1b2469; font: 700 1.3rem 'Space Grotesk',sans-serif; }
 .public-story-signoff { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: #4936da; font-size: .76rem; font-weight: 800; }
 .public-story-signoff i { color: #9c8cf5; font-size: .35rem; }
@@ -659,3 +659,8 @@ h1, h2, h3, h4, h5, h6,
 	.dashboard-onboarding-card > .btn,.dashboard-onboarding-actions { width: 100%; }
 	.dashboard-onboarding-actions .btn { flex: 1; }
 }
+
+/* Improve landing-page small-text readability. */
+.landing-stat-label { font-size: .92rem !important; }
+.landing-benefit-card small { font-size: .82rem !important; }
+.landing-hero-subtitle { font-size: 1.12rem !important; }

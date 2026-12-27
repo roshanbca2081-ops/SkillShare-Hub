@@ -372,7 +372,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_rating'])) {
                                 <?php else: ?>
                                     <div class="alert alert-info">
                                         <i class="fas fa-credit-card"></i> 
-                                        This session costs $<?php echo number_format($session['price'], 2); ?>
+                                        This session costs <?php echo formatNpr($session['price']); ?>
                                     </div>
                                      <a href="../payment/index.php?session=<?php echo $session_id; ?>" class="btn btn-success w-100">
                                         <i class="fas fa-credit-card"></i> Pay & Book

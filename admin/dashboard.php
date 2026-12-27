@@ -11,6 +11,7 @@ foreach (['users', 'courses', 'academic_fields', 'sessions', 'bookings'] as $tab
 	$stats[$table] = (int)$pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
 }
 $pendingBookings = (int)$pdo->query("SELECT COUNT(*) FROM bookings WHERE status = 'pending'")->fetchColumn();
+$pendingMentors = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'mentor' AND mentor_status = 'pending'")->fetchColumn();
 $recent = $pdo->query("SELECT s.title, s.scheduled_at, u.full_name AS mentor_name, s.status FROM sessions s JOIN users u ON u.id = s.mentor_id ORDER BY s.scheduled_at DESC LIMIT 6")->fetchAll();
 
 $monthStart = new DateTimeImmutable('first day of this month 00:00:00');
@@ -50,7 +51,15 @@ foreach ([
 $bookingStatuses = $pdo->query('SELECT status, COUNT(*) AS total FROM bookings GROUP BY status ORDER BY status')->fetchAll();
 $bookingLabels = array_map(static function ($row) { return ucfirst($row['status']); }, $bookingStatuses);
 $bookingValues = array_map(static function ($row) { return (int)$row['total']; }, $bookingStatuses);
-$bookingColors = ['#f59e0b', '#16a34a', '#ef4444', '#64748b', '#4f46e5'];
+$bookingColors = array_map(static function ($row) {
+    return match ($row['status']) {
+        'approved' => '#16a34a',
+        'cancelled' => '#ef4444',
+        'completed' => '#4f46e5',
+        'rejected' => '#dc2626',
+        default => '#f59e0b',
+    };
+}, $bookingStatuses);
 $chartJsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
 ?>
 <?php include __DIR__ . '/includes/header.php'; ?>
@@ -67,6 +76,7 @@ $chartJsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
 			<div class="admin-card admin-kpi"><span>Courses</span><strong><?php echo $stats['courses']; ?></strong></div>
 			<div class="admin-card admin-kpi"><span>Academic fields</span><strong><?php echo $stats['academic_fields']; ?></strong></div>
 			<div class="admin-card admin-kpi"><span>Pending bookings</span><strong><?php echo $pendingBookings; ?></strong></div>
+			<div class="admin-card admin-kpi"><span>Pending mentor applications</span><strong><?php echo $pendingMentors; ?></strong></div>
 		</div>
 
 		<section class="admin-chart-grid" aria-label="Platform charts">

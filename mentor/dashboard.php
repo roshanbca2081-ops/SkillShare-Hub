@@ -109,7 +109,7 @@ $unread_notifications = getUnreadNotifications($pdo, $user_id);
                 <h1 class="h2">Dashboard</h1>
                 <div class="btn-toolbar mb-2 mb-md-0">
                     <span class="badge bg-primary me-2">
-                        <i class="fas fa-star"></i> <?php echo number_format($avg_rating, 1); ?> ★ (<?php echo $total_reviews; ?>)
+                        <i class="fas fa-star"></i> <?php echo (int)$total_reviews === 0 ? 'No ratings yet' : number_format($avg_rating, 1) . ' ★ (' . (int)$total_reviews . ')'; ?>
                     </span>
                      <a href="my-course/create.php" class="btn btn-primary">
                         <i class="fas fa-plus"></i> New Course
@@ -183,9 +183,9 @@ $unread_notifications = getUnreadNotifications($pdo, $user_id);
                             </div>
                             <span class="badge bg-danger">Revenue</span>
                         </div>
-                        <div class="dashboard-widget-value">$<?php echo number_format($total_earnings, 0); ?></div>
+                        <div class="dashboard-widget-value"><?php echo formatNpr($total_earnings, 0); ?></div>
                         <div class="dashboard-widget-label">Total Earnings</div>
-                        <small class="text-muted">$<?php echo number_format($monthly_earnings['total'] ?? 0, 0); ?> this month</small>
+                        <small class="text-muted"><?php echo formatNpr($monthly_earnings['total'] ?? 0, 0); ?> this month</small>
                     </div>
                 </div>
             </div>
@@ -216,13 +216,16 @@ $unread_notifications = getUnreadNotifications($pdo, $user_id);
                                     </div>
                                 </div>
                                 <div>
-                                    <a href="booking/approve.php?id=<?php echo $booking['id']; ?>" class="btn btn-sm btn-success">
-                                        <i class="fas fa-check"></i>
-                                    </a>
-                                    <a href="booking/reject.php?id=<?php echo $booking['id']; ?>" class="btn btn-sm btn-danger" 
-                                       onclick="return confirm('Reject this booking?')">
-                                        <i class="fas fa-times"></i>
-                                    </a>
+                                    <form method="POST" action="booking/approve.php" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="id" value="<?php echo (int)$booking['id']; ?>">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check"></i></button>
+                                    </form>
+                                    <form method="POST" action="booking/reject.php" class="d-inline" onsubmit="return confirm('Reject this booking?')">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="id" value="<?php echo (int)$booking['id']; ?>">
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-times"></i></button>
+                                    </form>
                                     <a href="booking/view.php?id=<?php echo $booking['id']; ?>" class="btn btn-sm btn-outline-secondary">
                                         <i class="fas fa-eye"></i>
                                     </a>
@@ -307,19 +310,19 @@ $unread_notifications = getUnreadNotifications($pdo, $user_id);
                         <div class="card-body p-4">
                             <h6><i class="fas fa-bolt text-primary"></i> Quick Actions</h6>
                             <div class="d-grid gap-2">
-                                <a href="session/create.php" class="btn btn-outline-primary">
+                                <a href="session/create.php" class="btn btn-primary">
                                     <i class="fas fa-calendar-plus"></i> Schedule Session
                                 </a>
-                                 <a href="my-course/create.php" class="btn btn-outline-success">
+                                <a href="my-course/create.php" class="btn btn-primary">
                                     <i class="fas fa-plus"></i> Create Course
                                 </a>
-                                <a href="resources/upload.php" class="btn btn-outline-info">
+                                <a href="resources/upload.php" class="btn btn-primary">
                                     <i class="fas fa-upload"></i> Upload Resource
                                 </a>
-                                 <a href="assignment/create.php" class="btn btn-outline-warning">
+                                <a href="assignment/create.php" class="btn btn-primary">
                                     <i class="fas fa-tasks"></i> Create Assignment
                                 </a>
-                                 <a href="certificate/issue.php" class="btn btn-outline-secondary">
+                                <a href="certificate/issue.php" class="btn btn-primary">
                                     <i class="fas fa-certificate"></i> Issue Certificate
                                 </a>
                             </div>
@@ -343,7 +346,7 @@ $unread_notifications = getUnreadNotifications($pdo, $user_id);
                                     <small class="text-muted">Students</small>
                                 </div>
                                 <div class="col-4">
-                                    <h6><?php echo number_format($avg_rating, 1); ?></h6>
+                                    <h6><?php echo (int)$total_reviews === 0 ? 'No ratings yet' : number_format($avg_rating, 1); ?></h6>
                                     <small class="text-muted">Rating</small>
                                 </div>
                             </div>

@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_rating'])) {
                                             <?php if ($booking['is_free']): ?>
                                                 <span class="badge bg-success">Free</span>
                                             <?php else: ?>
-                                                <span class="fw-bold">$<?php echo number_format($booking['price'], 2); ?></span>
+                                                <span class="fw-bold"><?php echo formatNpr($booking['price']); ?></span>
                                             <?php endif; ?>
                                         </p>
                                     </div>

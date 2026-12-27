@@ -75,8 +75,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 $pdo->beginTransaction();
-                $stmt = $pdo->prepare('INSERT INTO users (full_name, email, password, role, phone, location, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)');
-                $stmt->execute([$fullName, $email, $passwordHash, $role, $phone, $location !== '' ? $location : null]);
+                $hasMentorStatus = (bool)$pdo->query("SHOW COLUMNS FROM users LIKE 'mentor_status'")->fetch();
+                if ($role === 'mentor' && $hasMentorStatus) {
+                    $stmt = $pdo->prepare('INSERT INTO users (full_name, email, password, role, mentor_status, phone, location, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)');
+                    $stmt->execute([$fullName, $email, $passwordHash, $role, 'pending', $phone, $location !== '' ? $location : null]);
+                } else {
+                    $stmt = $pdo->prepare('INSERT INTO users (full_name, email, password, role, phone, location, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)');
+                    $stmt->execute([$fullName, $email, $passwordHash, $role, $phone, $location !== '' ? $location : null]);
+                }
                 $userId = (int)$pdo->lastInsertId();
                 $pdo->commit();
 
@@ -87,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['email'] = $email;
                 $_SESSION['role'] = $role;
                 unset($_SESSION['old']);
-                redirect($role === 'mentor' ? 'mentor/dashboard.php' : 'fresher/dashboard.php');
+                redirect($role === 'mentor' ? 'mentor/pending.php' : 'fresher/dashboard.php');
             } catch (PDOException $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();

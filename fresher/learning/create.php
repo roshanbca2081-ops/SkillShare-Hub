@@ -208,7 +208,7 @@ $interests = $user['interests'] ?? '';
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Suggested Price</label>
                                         <div class="input-group">
-                                            <span class="input-group-text">$</span>
+                                            <span class="input-group-text">NPR</span>
                                             <input type="number" name="price" class="form-control" 
                                                    value="<?php echo $_POST['price'] ?? '0.00'; ?>" 
                                                    step="0.01" min="0">
@@ -272,7 +272,7 @@ $interests = $user['interests'] ?? '';
                                     </div>
                                     <div class="row mb-3">
                                         <div class="col-md-4"><strong>Price:</strong></div>
-                                        <div class="col-md-8" id="reviewPrice">$<?php echo number_format($_POST['price'] ?? 0, 2); ?></div>
+                                        <div class="col-md-8" id="reviewPrice"><?php echo formatNpr($_POST['price'] ?? 0); ?></div>
                                     </div>
                                     <div class="row mb-3">
                                         <div class="col-md-4"><strong>Description:</strong></div>

@@ -53,8 +53,9 @@ $stmt->execute([$user_id]);
 $cancelled = $stmt->fetchAll();
 
 // Handle cancellation
-if (isset($_GET['cancel']) && isset($_GET['id'])) {
-    $booking_id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('my-session.php');
+    $booking_id = (int)$_POST['booking_id'];
     $stmt = $pdo->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND fresher_id = ?");
     $stmt->execute([$booking_id, $user_id]);
     $_SESSION['alert'] = [
@@ -130,10 +131,14 @@ if (isset($_GET['cancel']) && isset($_GET['id'])) {
                                 <a href="details.php?id=<?php echo $session['session_id']; ?>" class="btn btn-outline-primary btn-sm d-block">
                                     <i class="fas fa-eye"></i> Details
                                 </a>
-                                <a href="?cancel=1&id=<?php echo $session['id']; ?>" class="btn btn-outline-danger btn-sm d-block mt-1" 
-                                   onclick="return confirm('Cancel this session?')">
-                                    <i class="fas fa-times"></i> Cancel
-                                </a>
+                                <form action="" method="POST" class="d-inline">
+                                    <input type="hidden" name="booking_id" value="<?php echo $session['id']; ?>">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <button type="submit" name="cancel_booking" class="btn btn-outline-danger btn-sm d-block mt-1" 
+                                       onclick="return confirm('Cancel this session?')">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>
+                                </form>
                             </div>
                         </div>
                         <?php endforeach; ?>
@@ -211,7 +216,12 @@ if (isset($_GET['cancel']) && isset($_GET['id'])) {
 function rateSession(bookingId) {
     const rating = prompt('Rate this session (1-5 stars):');
     if (rating && rating >= 1 && rating <= 5) {
-        window.location.href = 'rate.php?booking=' + bookingId + '&rating=' + rating;
+        const tokenInput = document.querySelector('input[name="csrf_token"]');
+        const form = document.createElement('form');
+        form.method = 'POST'; form.action = '../booking/rate.php';
+        const fields = {csrf_token: tokenInput ? tokenInput.value : '', booking: bookingId, rating: rating};
+        Object.entries(fields).forEach(([name, value]) => { const input=document.createElement('input'); input.type='hidden'; input.name=name; input.value=value; form.appendChild(input); });
+        document.body.appendChild(form); form.submit();
     }
 }
 </script>

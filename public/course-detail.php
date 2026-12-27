@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['enroll'])) {
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
                 <div class="card-body p-4">
-                    <h3 class="text-center mb-3">$<?php echo number_format($course['price'], 2); ?></h3>
+                    <h3 class="text-center mb-3"><?php echo formatNpr($course['price']); ?></h3>
                     
                     <?php if (isLoggedIn() && isFresher()): ?>
                         <?php if ($is_enrolled): ?>

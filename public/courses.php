@@ -88,7 +88,7 @@ $fields = $pdo->query("SELECT * FROM academic_fields ORDER BY name")->fetchAll()
                             <img src="<?php echo getAvatar($course); ?>" class="rounded-circle me-2" style="width: 30px; height: 30px; object-fit: cover;">
                             <small class="text-muted"><?php echo htmlspecialchars($course['mentor_name']); ?></small>
                         </div>
-                        <span class="fw-bold">$<?php echo number_format($course['price'], 2); ?></span>
+                        <span class="fw-bold"><?php echo formatNpr($course['price']); ?></span>
                     </div>
                 </div>
                 <div class="card-footer bg-transparent">

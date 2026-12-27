@@ -25,8 +25,9 @@ $stmt->execute([$user_id]);
 $courses = $stmt->fetchAll();
 
 // Handle course drop
-if (isset($_GET['drop']) && isset($_GET['id'])) {
-    $course_id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['drop_course'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('my-course.php');
+    $course_id = (int)$_POST['course_id'];
     $stmt = $pdo->prepare("UPDATE enrollments SET status = 'dropped' WHERE fresher_id = ? AND course_id = ?");
     $stmt->execute([$user_id, $course_id]);
     $_SESSION['alert'] = [
@@ -98,9 +99,15 @@ if (isset($_GET['drop']) && isset($_GET['id'])) {
                             </div>
                             <div class="card-footer bg-transparent">
                                 <?php if ($course['status'] === 'active' || $course['status'] === 'paused'): ?>
+                                    <?php if ((int)$course['total_lessons'] === 0): ?>
+                                    <button type="button" class="btn btn-secondary w-100" disabled>
+                                        <i class="fas fa-clock"></i> Lessons coming soon
+                                    </button>
+                                    <?php else: ?>
                                     <a href="course.php?id=<?php echo $course['course_id']; ?>" class="btn btn-primary w-100">
                                         <i class="fas fa-play"></i> Continue Learning
                                     </a>
+                                    <?php endif; ?>
                                 <?php elseif ($course['status'] === 'completed'): ?>
                                     <a href="../certificate/<?php echo !empty($course['certificate_id']) ? 'view.php?id=' . (int)$course['certificate_id'] : 'index.php'; ?>" class="btn btn-outline-success w-100">
                                         <i class="fas fa-certificate"></i> <?php echo !empty($course['certificate_id']) ? 'View Certificate' : 'My Certificates'; ?>

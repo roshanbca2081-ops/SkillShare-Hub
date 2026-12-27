@@ -15,23 +15,26 @@ $stmt->execute([$user_id]);
 $notifications = $stmt->fetchAll();
 
 // Mark all as read
-if (isset($_GET['mark_all'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_all'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('notification.php');
     $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1, read_at = NOW() WHERE user_id = ?");
     $stmt->execute([$user_id]);
     redirect('notification.php');
 }
 
 // Mark single as read
-if (isset($_GET['read']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_read'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('notification.php');
+    $id = (int)$_POST['id'];
     $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1, read_at = NOW() WHERE id = ? AND user_id = ?");
     $stmt->execute([$id, $user_id]);
     redirect('notification.php');
 }
 
 // Delete notification
-if (isset($_GET['delete']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_notification'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) redirect('notification.php');
+    $id = (int)$_POST['id'];
     $stmt = $pdo->prepare("DELETE FROM notifications WHERE id = ? AND user_id = ?");
     $stmt->execute([$id, $user_id]);
     redirect('notification.php');
@@ -52,9 +55,12 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                 <h1 class="h2">Notifications</h1>
                 <div class="btn-toolbar mb-2 mb-md-0">
                     <?php if (!empty($notifications)): ?>
-                        <a href="?mark_all=1" class="btn btn-sm btn-outline-primary me-2">
-                            <i class="fas fa-check-double"></i> Mark All Read
-                        </a>
+                        <form method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                            <button type="submit" name="mark_all" class="btn btn-sm btn-outline-primary me-2">
+                                <i class="fas fa-check-double"></i> Mark All Read
+                            </button>
+                        </form>
                     <?php endif; ?>
                     <a href="dashboard.php" class="btn btn-outline-secondary">
                         <i class="fas fa-arrow-left"></i> Dashboard
@@ -79,14 +85,22 @@ if (isset($_GET['delete']) && isset($_GET['id'])) {
                                     </div>
                                     <div>
                                         <?php if (!$notification['is_read']): ?>
-                                            <a href="?read=1&id=<?php echo $notification['id']; ?>" class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-check"></i>
-                                            </a>
+                                            <form method="POST" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="id" value="<?php echo $notification['id']; ?>">
+                                                <button type="submit" name="mark_read" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
                                         <?php endif; ?>
-                                        <a href="?delete=1&id=<?php echo $notification['id']; ?>" class="btn btn-sm btn-outline-danger" 
-                                           onclick="return confirm('Delete this notification?')">
-                                            <i class="fas fa-times"></i>
-                                        </a>
+                                        <form method="POST" class="d-inline" 
+                                              onsubmit="return confirm('Delete this notification?')">
+                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <input type="hidden" name="id" value="<?php echo $notification['id']; ?>">
+                                            <button type="submit" name="delete_notification" class="btn btn-sm btn-outline-danger">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                                 <?php if ($notification['link']): ?>

@@ -102,7 +102,7 @@ $enrollments = $stmt->fetchAll();
                                 <div class="col-md-4">
                                     <div class="bg-light p-3 rounded">
                                         <small class="text-muted">Price</small>
-                                        <p class="mb-0">$<?php echo number_format($course['price'], 2); ?></p>
+                                        <p class="mb-0"><?php echo formatNpr($course['price']); ?></p>
                                     </div>
                                 </div>
                                 <div class="col-md-4">

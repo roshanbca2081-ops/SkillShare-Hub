@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_course'])) {
                                 </div>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">Price ($)</label>
+                                    <label class="form-label">Price (NPR)</label>
                                     <input type="number" name="price" class="form-control" 
                                            value="<?php echo $_POST['price'] ?? '0.00'; ?>" 
                                            step="0.01" min="0">

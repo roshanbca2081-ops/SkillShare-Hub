@@ -87,13 +87,13 @@ if (!$payment) {
             <tbody>
                 <tr>
                     <td>Course: <?php echo htmlspecialchars($payment['course_title']); ?></td>
-                    <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                    <td><?php echo formatNpr($payment['amount']); ?></td>
                 </tr>
             </tbody>
         </table>
         
         <div class="invoice-total">
-            Total: $<?php echo number_format($payment['amount'], 2); ?>
+            Total: <?php echo formatNpr($payment['amount']); ?>
         </div>
         
         <div class="invoice-footer">

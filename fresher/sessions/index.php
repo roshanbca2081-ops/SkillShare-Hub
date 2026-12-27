@@ -106,7 +106,7 @@ $sessions = $stmt->fetchAll();
                                     <?php if ($session['is_free']): ?>
                                         <span class="badge bg-success">Free</span>
                                     <?php else: ?>
-                                        <span class="fw-bold">$<?php echo number_format($session['price'], 2); ?></span>
+                                        <span class="fw-bold"><?php echo formatNpr($session['price']); ?></span>
                                     <?php endif; ?>
                                 </span>
                                 <span class="text-muted small">

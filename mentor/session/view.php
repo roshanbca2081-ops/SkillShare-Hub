@@ -31,6 +31,11 @@ if (!$session) {
 
 // Handle inline booking actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The session action could not be verified.'];
+        redirect('view.php?id=' . $session_id);
+    }
+
     if (isset($_POST['approve_booking'])) {
         $bid = (int)$_POST['booking_id'];
         $pdo->prepare("UPDATE bookings SET status = 'approved' WHERE id = ? AND session_id = ?")->execute([$bid, $session_id]);
@@ -100,6 +105,23 @@ $is_upcoming = $session['status'] === 'scheduled' && strtotime($session['schedul
 $is_past = in_array($session['status'], ['completed', 'cancelled']);
 $occupancy = $session['max_participants'] > 0 
     ? round(($session['approved_count'] / $session['max_participants']) * 100) : 0;
+
+// Join click history
+$joinHistory = [];
+try {
+    $joinStmt = $pdo->prepare("SELECT sa.id, sa.role, sa.joined_at, sa.left_at,
+                                      COALESCE(f.full_name, m.full_name) AS full_name,
+                                      COALESCE(f.email, m.email) AS email
+                               FROM session_attendance sa
+                               LEFT JOIN users f ON f.id = sa.fresher_id
+                               LEFT JOIN users m ON m.id = sa.mentor_id
+                               WHERE sa.session_id = ?
+                               ORDER BY sa.joined_at DESC");
+    $joinStmt->execute([$session_id]);
+    $joinHistory = $joinStmt->fetchAll();
+} catch (Throwable $e) {
+    $joinHistory = [];
+}
 ?>
 <?php include '../../includes/header.php'; ?>
 <?php include '../../includes/navbar.php'; ?>
@@ -484,6 +506,72 @@ $occupancy = $session['max_participants'] > 0
                             <?php endif; ?>
                         </div>
                     </div>
+                    
+                    <!-- Join History -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent py-3">
+                            <h6 class="mb-0 fw-semibold">
+                                <i class="fas fa-history text-primary me-2"></i>Join History
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <?php if (!empty($joinHistory)): ?>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0 align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">Name</th>
+                                            <th class="d-none d-md-table-cell">Email</th>
+                                            <th class="text-center" style="width:120px">Role</th>
+                                            <th class="text-center" style="width:150px">Joined At</th>
+                                            <th class="text-center" style="width:150px">Left At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($joinHistory as $record): ?>
+                                        <tr>
+                                            <td class="ps-3">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <img src="<?php echo $record['role'] === 'mentor' ? getAvatar(['email' => $record['email']]) : getAvatar(['email' => $record['email'], 'default' => 'fresher']); ?>" 
+                                                         class="rounded-circle flex-shrink-0" 
+                                                         style="width:32px;height:32px;object-fit:cover" alt="">
+                                                    <div>
+                                                        <div class="fw-semibold small"><?php echo htmlspecialchars($record['full_name']); ?></div>
+                                                        <div class="text-muted" style="font-size:.75rem"><?php echo htmlspecialchars($record['email']); ?></div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="d-none d-md-table-cell">
+                                                <small class="text-muted"><?php echo htmlspecialchars($record['email']); ?></small>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-<?php echo $record['role'] === 'mentor' ? 'primary' : 'info'; ?>">
+                                                    <?php echo ucfirst($record['role']); ?>
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <small class="text-muted" data-bs-toggle="tooltip" title="<?php echo formatDateTime($record['joined_at'], 'Y-m-d H:i:s'); ?>">
+                                                    <?php echo formatDateTime($record['joined_at']); ?>
+                                                </small>
+                                            </td>
+                                            <td class="text-center">
+                                                <small class="text-muted" data-bs-toggle="tooltip" title="<?php echo formatDateTime($record['left_at'], 'Y-m-d H:i:s'); ?>">
+                                                    <?php echo formatDateTime($record['left_at']); ?>
+                                                </small>
+                                            </td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php else: ?>
+                            <div class="text-center py-4">
+                                <i class="fas fa-history fa-2x text-muted mb-2"></i>
+                                <p class="text-muted mb-0">No join history available.</p>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- Right Sidebar -->
@@ -552,10 +640,11 @@ $occupancy = $session['max_participants'] > 0
                                     <?php endif; ?>
                                     
                                     <?php if ($session['status'] !== 'cancelled' && $session['status'] !== 'completed'): ?>
-                                    <a href="cancel.php?id=<?php echo $session_id; ?>" class="btn btn-outline-danger"
-                                       onclick="return confirm('Cancel this session? All bookings will be cancelled.')">
-                                        <i class="fas fa-ban me-2"></i>Cancel Session
-                                    </a>
+                                    <form method="POST" action="cancel.php" class="d-inline" onsubmit="return confirm('Cancel this session?')">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                        <input type="hidden" name="id" value="<?php echo (int)$session_id; ?>">
+                                        <button type="submit" class="btn btn-outline-danger"><i class="fas fa-times"></i> Cancel Session</button>
+                                    </form>
                                     <?php endif; ?>
                                     
                                     <a href="create.php" class="btn btn-outline-primary">

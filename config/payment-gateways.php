@@ -287,4 +287,97 @@ function finalizeSessionPayment(PDO $pdo, $paymentId, $bookingId, $provider, $or
     }
 }
 
+/** Recheck one pending payment directly with eSewa or Khalti. */
+function recheckPendingSessionPayment(PDO $pdo, $paymentId)
+{
+    global $paymentConfig;
+    $paymentId = (int)$paymentId;
+    $stmt = $pdo->prepare("SELECT p.id, p.fresher_id, p.amount, p.status, p.payment_method, p.transaction_id, p.metadata,
+                                  b.id AS booking_id, b.status AS booking_status,
+                                  s.id AS session_id, s.price AS session_price
+                           FROM payments p
+                           JOIN bookings b ON b.fresher_id = p.fresher_id
+                             AND JSON_UNQUOTE(JSON_EXTRACT(p.metadata, '$.booking_id')) = b.id
+                           JOIN sessions s ON s.id = b.session_id
+                           WHERE p.id = ? AND p.status = 'pending'
+                           LIMIT 1");
+    $stmt->execute([$paymentId]);
+    $payment = $stmt->fetch();
+    if (!$payment) {
+        return ['state' => 'missing', 'message' => 'Pending payment record not found.'];
+    }
+
+    $provider = strtolower((string)$payment['payment_method']);
+    $reference = (string)$payment['transaction_id'];
+    $metadata = json_decode((string)$payment['metadata'], true);
+    $metadata = is_array($metadata) ? $metadata : [];
+
+    if (!paymentGatewayReady($provider)) {
+        return ['state' => 'pending', 'message' => 'The payment provider is not configured.'];
+    }
+
+    if ($provider === 'khalti') {
+        $orderReference = (string)($metadata['order_reference'] ?? '');
+        if (!parsePaymentOrderReference($orderReference) || !preg_match('/\A[a-zA-Z0-9_-]{8,100}\z/', $reference)) {
+            return ['state' => 'pending', 'message' => 'Khalti checkout is awaiting its provider reference.'];
+        }
+
+        $lookup = khaltiLookupPayment($reference);
+        $expectedPaisa = paymentNprForUsd($payment['session_price']) * 100;
+        if (($lookup['pidx'] ?? '') !== $reference
+            || (int)($lookup['total_amount'] ?? -1) !== $expectedPaisa
+            || (float)$payment['amount'] !== (float)$payment['session_price']) {
+            return ['state' => 'pending', 'message' => 'Khalti details do not match this order yet.'];
+        }
+
+        $status = (string)($lookup['status'] ?? 'Unknown');
+        if ($status === 'Completed' && empty($lookup['refunded'])) {
+            $completed = finalizeSessionPayment($pdo, $paymentId, (int)$payment['booking_id'], 'khalti', $reference, true);
+            return $completed
+                ? ['state' => 'completed', 'message' => 'Payment completed and the booking approved.']
+                : ['state' => 'pending', 'message' => 'Payment is verified but the booking could not be finalized.'];
+        }
+
+        if (in_array($status, ['Expired', 'User canceled', 'Canceled', 'Refunded', 'Partially Refunded', 'Failed'], true)) {
+            finalizeSessionPayment($pdo, $paymentId, (int)$payment['booking_id'], 'khalti', $reference, false);
+            return ['state' => 'failed', 'message' => 'Khalti reported a terminal cancellation or failure.'];
+        }
+
+        return ['state' => 'pending', 'message' => 'Khalti status is still pending or unknown: ' . $status . '.'];
+    }
+
+    if ($provider === 'esewa') {
+        $order = parsePaymentOrderReference($reference);
+        if (!$order) {
+            return ['state' => 'pending', 'message' => 'eSewa checkout is awaiting its order reference.'];
+        }
+
+        $expectedAmount = number_format(paymentNprForUsd($payment['session_price']), 2, '.', '');
+        $lookup = lookupEsewaTransaction($expectedAmount, $reference);
+        $status = (string)($lookup['status'] ?? 'UNKNOWN');
+
+        if (($lookup['transaction_uuid'] ?? '') !== $reference
+            || ($lookup['product_code'] ?? '') !== $paymentConfig['esewa_product_code']
+            || abs((float)($lookup['total_amount'] ?? -1) - (float)$expectedAmount) > 0.001) {
+            return ['state' => 'pending', 'message' => 'eSewa details do not match this order yet.'];
+        }
+
+        if ($status === 'COMPLETE') {
+            $completed = finalizeSessionPayment($pdo, $paymentId, (int)$payment['booking_id'], 'esewa', $reference, true);
+            return $completed
+                ? ['state' => 'completed', 'message' => 'Payment completed and the booking approved.']
+                : ['state' => 'pending', 'message' => 'Payment is verified but the booking could not be finalized.'];
+        }
+
+        if (in_array($status, ['CANCELED', 'NOT_FOUND'], true)) {
+            finalizeSessionPayment($pdo, $paymentId, (int)$payment['booking_id'], 'esewa', $reference, false);
+            return ['state' => 'failed', 'message' => 'eSewa reported cancellation or no matching transaction.'];
+        }
+
+        return ['state' => 'pending', 'message' => 'eSewa status is still pending or unknown: ' . $status . '.'];
+    }
+
+    return ['state' => 'pending', 'message' => 'Unsupported payment provider.'];
+}
+
 return $paymentConfig;

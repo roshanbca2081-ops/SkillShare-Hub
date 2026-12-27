@@ -4,6 +4,7 @@ require_once '../../config/database.php';
 require_once '../../config/session.php';
 require_once '../../config/functions.php';
 require_once '../../config/auth.php';
+require_once '../../config/upload-security.php';
 
 requireFresher();
 
@@ -33,44 +34,58 @@ if (!$assignment) {
 
 // Handle submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_assignment'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The submission could not be verified. Reload the page and try again.'];
+        redirect('details.php?id=' . $assignment_id);
+    }
+
     $submission_text = sanitize($_POST['submission_text'] ?? '');
     $submission_file = null;
-    
-    // Handle file upload
-    if (isset($_FILES['submission_file']) && $_FILES['submission_file']['error'] === UPLOAD_ERR_OK) {
-        $upload_dir = '../../uploads/assignments/';
-        if (!file_exists($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-        }
-        
-        $file_extension = pathinfo($_FILES['submission_file']['name'], PATHINFO_EXTENSION);
-        $file_name = 'assignment_' . $assignment_id . '_' . $user_id . '_' . time() . '.' . $file_extension;
-        $file_path = $upload_dir . $file_name;
-        
-        if (move_uploaded_file($_FILES['submission_file']['tmp_name'], $file_path)) {
-            $submission_file = 'uploads/assignments/' . $file_name;
+    $uploadError = null;
+
+    if (isset($_FILES['submission_file']) && (int)$_FILES['submission_file']['error'] !== UPLOAD_ERR_NO_FILE) {
+        try {
+            $stored = secureStoreUpload(
+                $_FILES['submission_file'],
+                'assignments',
+                [
+                    'application/pdf' => ['pdf'],
+                    'application/msword' => ['doc'],
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+                    'application/zip' => ['zip'],
+                    'application/x-zip-compressed' => ['zip'],
+                    'text/plain' => ['txt'],
+                ],
+                10 * 1024 * 1024,
+                'assignment_' . $assignment_id . '_' . $user_id
+            );
+            $submission_file = $stored['relative_path'];
+        } catch (Throwable $e) {
+            $uploadError = $e->getMessage();
         }
     }
-    
-    if ($assignment['submission_id']) {
-        // Update submission
-        $stmt = $pdo->prepare("UPDATE assignment_submissions 
-                               SET submission_text = ?, submission_file = COALESCE(?, submission_file), 
-                                   submitted_at = NOW(), status = 'submitted' 
-                               WHERE id = ?");
-        $stmt->execute([$submission_text, $submission_file, $assignment['submission_id']]);
+
+    if ($uploadError !== null) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => $uploadError];
     } else {
-        // New submission
-        $stmt = $pdo->prepare("INSERT INTO assignment_submissions (assignment_id, fresher_id, submission_text, submission_file, status) 
-                               VALUES (?, ?, ?, ?, 'submitted')");
-        $stmt->execute([$assignment_id, $user_id, $submission_text, $submission_file]);
+        if ($assignment['submission_id']) {
+            $stmt = $pdo->prepare("UPDATE assignment_submissions
+                                   SET submission_text = ?, submission_file = COALESCE(?, submission_file),
+                                       submitted_at = NOW(), status = 'submitted'
+                                   WHERE id = ?");
+            $stmt->execute([$submission_text, $submission_file, $assignment['submission_id']]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO assignment_submissions (assignment_id, fresher_id, submission_text, submission_file, status)
+                                   VALUES (?, ?, ?, ?, 'submitted')");
+            $stmt->execute([$assignment_id, $user_id, $submission_text, $submission_file]);
+        }
+
+        $_SESSION['alert'] = [
+            'type' => 'success',
+            'icon' => 'check-circle',
+            'message' => 'Assignment submitted successfully!'
+        ];
     }
-    
-    $_SESSION['alert'] = [
-        'type' => 'success',
-        'icon' => 'check-circle',
-        'message' => 'Assignment submitted successfully!'
-    ];
     redirect('details.php?id=' . $assignment_id);
 }
 ?>
@@ -167,6 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_assignment']))
                             <?php endif; ?>
                             
                             <form method="POST" enctype="multipart/form-data">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="mb-3">
                                     <label class="form-label">Your Submission</label>
                                     <textarea name="submission_text" class="form-control" rows="5" 

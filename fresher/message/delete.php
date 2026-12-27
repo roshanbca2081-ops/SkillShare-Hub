@@ -8,7 +8,12 @@ require_once '../../config/auth.php';
 requireFresher();
 
 $user_id = getUserId();
-$message_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$message_id = (int)($_POST['id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    $_SESSION['alert'] = ['type'=>'danger','icon'=>'exclamation-circle','message'=>'The message could not be verified.'];
+    redirect('index.php');
+}
 
 if ($message_id) {
     $stmt = $pdo->prepare("DELETE FROM messages WHERE id = ? AND sender_id = ?");

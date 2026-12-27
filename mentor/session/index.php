@@ -287,7 +287,7 @@ $total_participants = $stmt->fetchColumn();
                                         <?php if ($session['is_free']): ?>
                                             <span class="badge bg-success ms-auto">Free</span>
                                         <?php else: ?>
-                                            <span class="badge bg-warning text-dark ms-auto">$<?php echo number_format($session['price'], 0); ?></span>
+                                            <span class="badge bg-warning text-dark ms-auto"><?php echo formatNpr($session['price'], 0); ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -335,11 +335,11 @@ $total_participants = $stmt->fetchColumn();
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($session['status'] !== 'cancelled'): ?>
-                                            <a href="cancel.php?id=<?php echo $session['id']; ?>" 
-                                               class="btn btn-sm btn-danger <?php echo ($session['status'] !== 'cancelled' && $session['status'] !== 'completed') ? '' : 'flex-grow-1'; ?>"
-                                               onclick="return confirm('Are you sure you want to cancel this session? All bookings will be cancelled and students notified.')">
-                                                <i class="fas fa-times"></i>
-                                            </a>
+                                            <form method="POST" action="cancel.php" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this session? All bookings will be cancelled and students notified.')">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="id" value="<?php echo (int)$session['id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-times"></i></button>
+                                            </form>
                                         <?php endif; ?>
                                         <?php if ($session['meeting_link'] && ($is_live || $is_upcoming)): ?>
                                             <a href="<?php echo htmlspecialchars($session['meeting_link']); ?>" 

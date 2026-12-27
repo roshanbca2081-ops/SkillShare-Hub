@@ -4,24 +4,11 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/session.php';
 require_once __DIR__ . '/config/functions.php';
 
-// Keep the landing statistics tied to current database records.
-$stmt = $pdo->query("SELECT COUNT(*) FROM courses WHERE status = 'active'");
-$total_courses = (int) $stmt->fetchColumn();
-
-$stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'mentor' AND is_active = 1");
-$total_mentors = (int) $stmt->fetchColumn();
-
-$stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'fresher' AND is_active = 1");
-$total_students = (int) $stmt->fetchColumn();
-
-$stmt = $pdo->query("SELECT COUNT(*) FROM certificates WHERE is_valid = 1");
-$total_success_stories = (int) $stmt->fetchColumn();
-
 $landing_stats = [
-    ['value' => $total_courses, 'label' => 'Courses Available', 'icon' => 'fa-book-open', 'tone' => 'violet'],
-    ['value' => $total_mentors, 'label' => 'Active Mentors', 'icon' => 'fa-users', 'tone' => 'green'],
-    ['value' => $total_students, 'label' => 'Registered Students', 'icon' => 'fa-user-group', 'tone' => 'orange'],
-    ['value' => $total_success_stories, 'label' => 'Success Stories', 'icon' => 'fa-trophy', 'tone' => 'purple'],
+    ['value' => 'Expert Mentors', 'label' => 'Industry guidance', 'icon' => 'fa-user-tie', 'tone' => 'violet'],
+    ['value' => 'Live Sessions', 'label' => 'Interactive learning', 'icon' => 'fa-video', 'tone' => 'green'],
+    ['value' => 'Certificates', 'label' => 'Show your progress', 'icon' => 'fa-certificate', 'tone' => 'orange'],
+    ['value' => 'Assignments', 'label' => 'Build real skills', 'icon' => 'fa-code', 'tone' => 'purple'],
 ];
 ?>
 <?php include __DIR__ . '/includes/header.php'; ?>
@@ -70,7 +57,7 @@ $landing_stats = [
                     <div class="landing-stat landing-stat-<?php echo htmlspecialchars($stat['tone']); ?>">
                         <span class="landing-stat-icon"><i class="fas <?php echo htmlspecialchars($stat['icon']); ?>" aria-hidden="true"></i></span>
                         <span class="landing-stat-copy">
-                            <strong class="landing-stat-number" data-count="<?php echo (int) $stat['value']; ?>">0</strong>
+                            <strong class="landing-stat-number" data-count="0"><?php echo htmlspecialchars((string)$stat['value'], ENT_QUOTES, 'UTF-8'); ?></strong>
                             <span class="landing-stat-label"><?php echo htmlspecialchars($stat['label']); ?></span>
                         </span>
                     </div>
@@ -124,24 +111,7 @@ $landing_stats = [
 <script src="<?php echo appUrl('assets/js/main.js'); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const counters = document.querySelectorAll('.landing-stat-number');
-    const duration = 1100;
-
-    counters.forEach(function (counter) {
-        const target = Number(counter.dataset.count || 0);
-        const startTime = performance.now();
-
-        function updateCounter(now) {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const easedProgress = 1 - Math.pow(1 - progress, 3);
-            counter.textContent = Math.floor(target * easedProgress).toLocaleString();
-            if (progress < 1) {
-                requestAnimationFrame(updateCounter);
-            }
-        }
-
-        requestAnimationFrame(updateCounter);
-    });
+    // Feature cards display text labels and do not use numeric counters.
 });
 </script>
 </body>

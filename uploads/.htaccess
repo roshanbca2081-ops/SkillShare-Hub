@@ -1,0 +1,16 @@
+Options -Indexes
+
+# Serve uploaded content as plain text/normal static files only.
+# This prevents PHP and server-side script handlers inside uploads.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php5.c>
+    php_flag engine off
+</IfModule>
+<FilesMatch "(?i)\.(php|php3|php4|php5|php7|phtml|phar|pl|py|rb|cgi|asp|aspx|jsp|sh|exe)$">
+    Require all denied
+</FilesMatch>

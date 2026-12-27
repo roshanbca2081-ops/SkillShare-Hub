@@ -139,7 +139,7 @@ $upcomingSessionCount = (int)$sessionStmt->fetchColumn();
                                                 <h6><?php echo htmlspecialchars($course['title']); ?></h6>
                                                 <div class="d-flex justify-content-between align-items-center">
                                                     <span class="badge bg-secondary"><?php echo getCourseLevel($course['level']); ?></span>
-                                                    <span class="fw-bold">$<?php echo number_format($course['price'], 2); ?></span>
+                                                    <span class="fw-bold"><?php echo formatNpr($course['price']); ?></span>
                                                 </div>
                                                 <a href="../../public/course-detail.php?id=<?php echo $course['id']; ?>" class="btn btn-sm btn-outline-primary mt-2 w-100">
                                                     View Course

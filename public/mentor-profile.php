@@ -102,7 +102,7 @@ $ratings = $stmt->fetchAll();
                                         <h6><?php echo htmlspecialchars($course['title']); ?></h6>
                                         <div class="d-flex justify-content-between align-items-center">
                                             <span class="badge bg-primary"><?php echo getCourseLevel($course['level']); ?></span>
-                                            <span class="fw-bold">$<?php echo number_format($course['price'], 2); ?></span>
+                                            <span class="fw-bold"><?php echo formatNpr($course['price']); ?></span>
                                         </div>
                                         <a href="course-detail.php?id=<?php echo $course['id']; ?>" class="btn btn-sm btn-outline-primary mt-2 w-100">View Course</a>
                                     </div>

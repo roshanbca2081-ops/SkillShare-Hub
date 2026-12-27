@@ -31,6 +31,11 @@ switch ($action) {
         break;
         
     case 'enroll':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'CSRF validation failed']);
+            exit();
+        }
         if (!isLoggedIn() || !isFresher()) {
             echo json_encode(['success' => false, 'message' => 'Unauthorized']);
             exit();

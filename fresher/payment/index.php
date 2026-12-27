@@ -48,7 +48,7 @@ $payments = $stmt->fetchAll();
                             <?php foreach ($payments as $payment): ?>
                             <tr>
                                 <td><?php echo htmlspecialchars($payment['course_title'] ?? 'Mentoring session', ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                                <td><?php echo formatNpr($payment['amount']); ?></td>
                                 <td><?php echo ucfirst($payment['payment_method']); ?></td>
                                 <td>
                                     <span class="badge bg-<?php echo $payment['status'] === 'completed' ? 'success' : ($payment['status'] === 'pending' ? 'warning' : 'danger'); ?>">
