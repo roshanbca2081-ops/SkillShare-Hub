@@ -26,6 +26,12 @@ $adminThemePreference = getUserThemePreference($pdo, getUserId());
             }
         })();
     </script>
+    <script>
+        window.appUrl = function(path) {
+            const baseUrl = '<?php echo appUrl(''); ?>';
+            return baseUrl + (path || '').replace(/^\//, '');
+        };
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<?php echo appUrl('assets/css/style.css'); ?>?v=20261106-theme-tokens-v5">
     <link rel="stylesheet" href="<?php echo appUrl('assets/css/landing.css'); ?>?v=20261106-theme-tokens-v4">

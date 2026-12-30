@@ -20,3 +20,7 @@ Options -Indexes
     php_flag log_errors On
     php_flag expose_php Off
 </IfModule>
+
+RewriteEngine On
+RewriteRule ^(config|database|backups|scripts)/ - [F,L]
+RewriteRule \.(sql|md|env|lock)$ - [F,L]

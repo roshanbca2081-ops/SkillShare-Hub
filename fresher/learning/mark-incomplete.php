@@ -7,11 +7,19 @@ require_once '../../config/auth.php';
 
 requireFresher();
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['mark_incomplete'])) {
+    redirect('my-course.php');
+}
+if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'Your session token expired. Please reload and try again.'];
+    redirect('my-course.php');
+}
+
 $user_id = getUserId();
-$lesson_id = isset($_GET['lesson']) ? (int)$_GET['lesson'] : 0;
+$lesson_id = isset($_POST['lesson_id']) ? (int)$_POST['lesson_id'] : 0;
 
 if (!$lesson_id) {
-    redirect('fresher/learning/my-course.php');
+    redirect('my-course.php');
 }
 
 $stmt = $pdo->prepare("SELECT lp.*, cl.title as lesson_title, cm.course_id 
@@ -23,7 +31,7 @@ $stmt->execute([$user_id, $lesson_id]);
 $progress = $stmt->fetch();
 
 if (!$progress) {
-    redirect('fresher/learning/my-course.php');
+    redirect('my-course.php');
 }
 
 $stmt = $pdo->prepare("UPDATE lesson_progress SET completed = 0, completed_at = NULL, updated_at = NOW() 
@@ -57,4 +65,4 @@ $_SESSION['alert'] = [
     'message' => 'Lesson marked as incomplete.'
 ];
 
-redirect('fresher/learning/course.php?id=' . $course_id);
+redirect('course.php?id=' . $course_id);

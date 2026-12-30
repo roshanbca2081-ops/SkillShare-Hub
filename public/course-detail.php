@@ -65,15 +65,25 @@ if (isLoggedIn() && isFresher()) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['enroll'])) {
     requireLogin();
     requireFresher();
-    
+
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'Your session expired. Please try again.'];
+        redirect('course-detail.php?id=' . $course_id);
+    }
+
     if (!$is_enrolled) {
-        $stmt = $pdo->prepare("INSERT INTO enrollments (fresher_id, course_id, status) VALUES (?, ?, 'active')");
+        if ((float)$course['price'] > 0) {
+            $_SESSION['checkout_course'] = $course_id;
+            redirect('../fresher/payment/course-checkout.php?course=' . $course_id);
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO enrollments (fresher_id, course_id, status) VALUES (?, ?, 'active') ON DUPLICATE KEY UPDATE status = 'active'");
         $stmt->execute([getUserId(), $course_id]);
-        
+
         $_SESSION['alert'] = [
             'type' => 'success',
             'icon' => 'check-circle',
-            'message' => 'Successfully enrolled in the course!'
+            'message' => 'Successfully enrolled in the free course!'
         ];
         redirect('course-detail.php?id=' . $course_id);
     }
@@ -193,8 +203,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['enroll'])) {
                             <?php endif; ?>
                         <?php else: ?>
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <button type="submit" name="enroll" class="btn btn-primary w-100">
-                                    <i class="fas fa-shopping-cart"></i> Enroll Now
+                                    <i class="fas fa-shopping-cart"></i>
+                                    <?php echo (float)$course['price'] > 0 ? 'Proceed to Payment' : 'Enroll for Free'; ?>
                                 </button>
                             </form>
                         <?php endif; ?>

@@ -42,10 +42,29 @@ switch ($action) {
         }
         $course_id = isset($_POST['course_id']) ? (int)$_POST['course_id'] : 0;
         $user_id = getUserId();
-        
-        $stmt = $pdo->prepare("INSERT INTO enrollments (fresher_id, course_id) VALUES (?, ?)");
+
+        $courseStmt = $pdo->prepare("SELECT id, price, status FROM courses WHERE id = ? LIMIT 1");
+        $courseStmt->execute([$course_id]);
+        $course = $courseStmt->fetch();
+
+        if (!$course || $course['status'] !== 'active') {
+            echo json_encode(['success' => false, 'message' => 'Course is unavailable']);
+            exit();
+        }
+
+        if ((float)$course['price'] > 0) {
+            echo json_encode([
+                'success' => false,
+                'requires_payment' => true,
+                'checkout_url' => '../fresher/payment/course-checkout.php?course=' . $course_id,
+                'message' => 'Payment verification is required before enrollment'
+            ]);
+            exit();
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO enrollments (fresher_id, course_id, status) VALUES (?, ?, 'active') ON DUPLICATE KEY UPDATE status = 'active'");
         $success = $stmt->execute([$user_id, $course_id]);
-        
+
         echo json_encode(['success' => $success]);
         break;
         

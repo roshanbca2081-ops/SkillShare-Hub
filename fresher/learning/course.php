@@ -368,9 +368,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['submit_quiz']) || is
                                     </div>
                                     <div>
                                         <?php if ($current_lesson['completed']): ?>
-                                            <button class="btn btn-outline-secondary" onclick="markIncomplete(<?php echo $current_lesson['id']; ?>)">
-                                                <i class="fas fa-undo"></i> Mark Incomplete
-                                            </button>
+                                            <form method="POST" action="mark-incomplete.php" class="d-inline" onsubmit="return confirm('Mark this lesson as incomplete?')">
+                                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="lesson_id" value="<?php echo (int)$current_lesson['id']; ?>">
+                                                <button type="submit" name="mark_incomplete" value="1" class="btn btn-outline-secondary">
+                                                    <i class="fas fa-undo"></i> Mark Incomplete
+                                                </button>
+                                            </form>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -430,13 +434,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['submit_quiz']) || is
         </div>
     </div>
 </div>
-
-<script>
-function markIncomplete(lessonId) {
-    if (confirm('Mark this lesson as incomplete?')) {
-        window.location.href = 'mark-incomplete.php?lesson=' + encodeURIComponent(lessonId);
-    }
-}
-</script>
 
 <?php include '../../includes/footer.php'; ?>

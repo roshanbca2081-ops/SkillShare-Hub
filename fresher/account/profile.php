@@ -21,13 +21,18 @@ $selectedAcademicInterests = array_values(array_intersect(
 ));
 
 // Handle profile update
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
-    $full_name = sanitize($_POST['full_name']);
-    $bio = sanitize($_POST['bio']);
-    $title = sanitize($_POST['title']);
-    $phone = sanitize($_POST['phone']);
-    $location = sanitize($_POST['location']);
-    $website = sanitize($_POST['website']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['update_profile']) || isset($_POST['update_academic']))) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The profile update could not be verified. Reload the page and try again.'];
+        redirect('profile.php');
+    }
+    $isAcademicOnly = isset($_POST['update_academic']);
+    $full_name = $isAcademicOnly ? (string)$user['full_name'] : sanitize($_POST['full_name']);
+    $bio = $isAcademicOnly ? (string)($user['bio'] ?? '') : sanitize($_POST['bio']);
+    $title = $isAcademicOnly ? (string)($user['title'] ?? '') : sanitize($_POST['title']);
+    $phone = $isAcademicOnly ? (string)($user['phone'] ?? '') : sanitize($_POST['phone']);
+    $location = $isAcademicOnly ? (string)($user['location'] ?? '') : sanitize($_POST['location']);
+    $website = $isAcademicOnly ? (string)($user['website'] ?? '') : sanitize($_POST['website']);
     $submittedInterests = $_POST['academic_interests'] ?? [];
     if (!is_array($submittedInterests)) {
         $submittedInterests = [];
@@ -91,6 +96,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['avatar'])) {
 
 // Handle social links update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The social links could not be verified. Reload the page and try again.'];
+        redirect('profile.php');
+    }
     $social_links = [
         'facebook' => sanitize($_POST['facebook'] ?? ''),
         'twitter' => sanitize($_POST['twitter'] ?? ''),
@@ -226,6 +235,7 @@ $social_links = $user['social_links'] ? json_decode($user['social_links'], true)
                         </div>
                         <div class="card-body p-4">
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Full Name <span class="text-danger">*</span></label>
@@ -242,21 +252,6 @@ $social_links = $user['social_links'] ? json_decode($user['social_links'], true)
                                         <label class="form-label">Bio</label>
                                         <textarea name="bio" class="form-control" rows="3" 
                                                   placeholder="Tell us about yourself..."><?php echo htmlspecialchars($user['bio'] ?? ''); ?></textarea>
-                                    </div>
-                                    <div class="col-md-12 mb-3">
-                                        <fieldset class="academic-interest-picker">
-                                            <legend class="form-label mb-1">Choose Your Academic Interests</legend>
-                                            <p class="text-muted small mb-3">You can select multiple fields and change them anytime.</p>
-                                            <input type="hidden" name="academic_interests_submitted" value="1">
-                                            <div class="academic-interest-grid">
-                                                <?php foreach ($academicInterestOptions as $index => $interest): ?>
-                                                    <label class="academic-interest-option">
-                                                        <input type="checkbox" name="academic_interests[]" value="<?php echo htmlspecialchars($interest, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($interest, $selectedAcademicInterests, true) ? 'checked' : ''; ?>>
-                                                        <span><?php echo htmlspecialchars($interest); ?></span>
-                                                    </label>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        </fieldset>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Phone Number</label>
@@ -279,7 +274,35 @@ $social_links = $user['social_links'] ? json_decode($user['social_links'], true)
                                 </div>
                                 
                                 <button type="submit" name="update_profile" class="btn btn-primary">
-                                    <i class="fas fa-save"></i> Save Profile &amp; Interests
+                                    <i class="fas fa-save"></i> Save Profile
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Academic Details -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-layer-group text-primary"></i> Academic Details</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                <fieldset class="academic-interest-picker">
+                                    <legend class="form-label mb-1">Choose Your Academic Interests</legend>
+                                    <p class="text-muted small mb-3">You can select multiple fields and change them anytime.</p>
+                                    <input type="hidden" name="academic_interests_submitted" value="1">
+                                    <div class="academic-interest-grid">
+                                        <?php foreach ($academicInterestOptions as $interest): ?>
+                                            <label class="academic-interest-option">
+                                                <input type="checkbox" name="academic_interests[]" value="<?php echo htmlspecialchars($interest, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($interest, $selectedAcademicInterests, true) ? 'checked' : ''; ?>>
+                                                <span><?php echo htmlspecialchars($interest); ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </fieldset>
+                                <button type="submit" name="update_academic" class="btn btn-primary mt-3">
+                                    <i class="fas fa-save"></i> Save Academic Details
                                 </button>
                             </form>
                         </div>
@@ -292,6 +315,7 @@ $social_links = $user['social_links'] ? json_decode($user['social_links'], true)
                         </div>
                         <div class="card-body p-4">
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label"><i class="fab fa-facebook text-primary"></i> Facebook</label>

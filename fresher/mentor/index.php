@@ -117,7 +117,7 @@ $fields = $pdo->query("SELECT * FROM academic_fields WHERE is_active = 1 ORDER B
                 <?php foreach ($mentors as $mentor): ?>
                 <div class="col-lg-4 col-md-6">
                     <div class="mentor-card">
-                        <img src="<?php echo getAvatar($mentor); ?>" class="mentor-card-avatar" alt="<?php echo htmlspecialchars($mentor['full_name']); ?>">
+                        <img src="<?php echo getAvatar($mentor); ?>" class="mentor-card-avatar" width="120" height="120" loading="lazy" decoding="async" alt="<?php echo htmlspecialchars($mentor['full_name']); ?>">
                         <h5 class="mentor-card-name"><?php echo htmlspecialchars($mentor['full_name']); ?></h5>
                         <p class="mentor-card-title"><?php echo htmlspecialchars($mentor['title'] ?? 'Mentor'); ?></p>
                         

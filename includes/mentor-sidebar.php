@@ -123,19 +123,29 @@ $pending_bookings = $stmt->fetchColumn();
         
         <li class="mentor-nav-group-label">Account</li>
         <li class="nav-item">
-            <a class="nav-link text-white <?php echo $mentorSection === 'profile' ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/profile.php'); ?>" <?php echo $mentorSection === 'profile' ? 'aria-current="page"' : ''; ?>>
-                <i class="fas fa-user-graduate me-2"></i> Academic Profile
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-white <?php echo $mentorSection === 'settings' && strpos($mentorPath, 'security') === false ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/setting.php'); ?>" <?php echo $mentorSection === 'settings' && strpos($mentorPath, 'security') === false ? 'aria-current="page"' : ''; ?>>
+            <a class="nav-link text-white <?php echo $mentorSection === 'settings' || $mentorSection === 'profile' ? 'active' : ''; ?>" href="#" data-bs-toggle="collapse" data-bs-target="#mentorSettingsCollapse" aria-expanded="<?php echo $mentorSection === 'settings' || $mentorSection === 'profile' ? 'true' : 'false'; ?>" aria-controls="mentorSettingsCollapse">
                 <i class="fas fa-cog me-2"></i> Settings
+                <i class="fas fa-chevron-down ms-auto" style="font-size: 0.6rem;"></i>
             </a>
-        </li>
-        <li class="nav-item mentor-nav-subitem">
-            <a class="nav-link text-white <?php echo $mentorSection === 'settings' && (strpos($mentorPath, 'security') !== false || ($_GET['section'] ?? '') === 'security') ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/setting.php?section=security#security'); ?>">
-                <i class="fas fa-shield-alt me-2"></i> Security
-            </a>
+            <div class="collapse <?php echo $mentorSection === 'settings' || $mentorSection === 'profile' ? 'show' : ''; ?>" id="mentorSettingsCollapse">
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item mentor-nav-subitem">
+                        <a class="nav-link text-white <?php echo $mentorSection === 'profile' ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/profile.php'); ?>" <?php echo $mentorSection === 'profile' ? 'aria-current="page"' : ''; ?>>
+                            <i class="fas fa-user me-2"></i> My Profile
+                        </a>
+                    </li>
+                    <li class="nav-item mentor-nav-subitem">
+                        <a class="nav-link text-white <?php echo $mentorSection === 'settings' && (strpos($mentorPath, 'security') !== false || ($_GET['section'] ?? '') === 'security') ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/setting.php?section=security#security'); ?>" <?php echo $mentorSection === 'settings' && (strpos($mentorPath, 'security') !== false || ($_GET['section'] ?? '') === 'security') ? 'aria-current="page"' : ''; ?>>
+                            <i class="fas fa-shield-alt me-2"></i> Security
+                        </a>
+                    </li>
+                    <li class="nav-item mentor-nav-subitem">
+                        <a class="nav-link text-white <?php echo $mentorSection === 'settings' && (strpos($mentorPath, 'setting') !== false || ($_GET['section'] ?? '') !== 'security') ? 'active' : ''; ?>" href="<?php echo appUrl('mentor/account/setting.php#appearance'); ?>">
+                            <i class="fas fa-palette me-2"></i> Theme
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </li>
     </ul>
     <div class="role-sidebar-footer">

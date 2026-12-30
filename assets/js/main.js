@@ -63,26 +63,34 @@ function applyTheme(themePreference, savePreference = true) {
 }
 
 function saveThemeToServer(themePreference) {
-    // Only save if user appears to be logged in (check for session indicators)
-    const isLoggedIn = document.body.classList.contains('fresher-layout-page') || 
-                       document.body.classList.contains('mentor-dashboard-page') ||
-                       document.querySelector('a[href*="logout.php"]');
-    
-    if (isLoggedIn) {
-        fetch(appUrl('api/theme-preference.php'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: new URLSearchParams({
-                theme_preference: themePreference,
-                csrf_token: document.querySelector('meta[name="csrf-token"]')?.content || ''
-            })
-        }).catch(() => {
-            // Silently fail - localStorage will still work
-        });
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    if (!csrfToken) {
+        return;
     }
+
+    const endpoint = typeof window.appUrl === 'function'
+        ? window.appUrl('api/theme-preference.php')
+        : '/SkillShare-Hub/api/theme-preference.php';
+
+    fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: new URLSearchParams({
+            theme_preference: themePreference,
+            csrf_token: csrfToken
+        }),
+        credentials: 'same-origin'
+    }).then(response => {
+        if (!response.ok) {
+            throw new Error('Theme preference could not be saved');
+        }
+        return response.json();
+    }).catch(() => {
+        // localStorage keeps the selected theme available until server saving works again.
+    });
 }
 
 document.addEventListener('DOMContentLoaded', function() {

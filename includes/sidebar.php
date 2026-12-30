@@ -93,9 +93,6 @@ $pending_assignments = $stmt->fetchColumn();
             <a class="nav-link text-white <?php echo $activeSection === 'progress' ? 'active' : ''; ?>" href="<?php echo appUrl('fresher/learning/progress.php'); ?>" <?php echo $activeSection === 'progress' ? 'aria-current="page"' : ''; ?>><i class="fas fa-book-open me-2"></i> My Learning</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-white <?php echo $activeSection === 'profile' && (strpos($fresherPath, 'account/') === 0) ? 'active' : ''; ?>" href="<?php echo appUrl('fresher/account/profile.php'); ?>" <?php echo $activeSection === 'profile' && strpos($fresherPath, 'account/') === 0 ? 'aria-current="page"' : ''; ?>><i class="fas fa-user-graduate me-2"></i> Academic Profile</a>
-        </li>
-        <li class="nav-item">
             <a class="nav-link text-white <?php echo $activeSection === 'academic' ? 'active' : ''; ?>" href="<?php echo appUrl('fresher/academic/fiels.php'); ?>" <?php echo $activeSection === 'academic' ? 'aria-current="page"' : ''; ?>>
                 <i class="fas fa-layer-group me-2"></i> Academic Fields
             </a>
@@ -182,7 +179,7 @@ $pending_assignments = $stmt->fetchColumn();
                         </a>
                     </li>
                     <li class="nav-item fresher-nav-subitem">
-                        <a class="nav-link text-white <?php echo $activeSubSection === 'profile' ? 'active' : ''; ?>" href="<?php echo appUrl('fresher/profile/index.php'); ?>" <?php echo $activeSubSection === 'profile' ? 'aria-current="page"' : ''; ?>>
+                        <a class="nav-link text-white <?php echo $activeSubSection === 'profile' ? 'active' : ''; ?>" href="<?php echo appUrl('fresher/account/profile.php'); ?>" <?php echo $activeSubSection === 'profile' ? 'aria-current="page"' : ''; ?>>
                             <i class="fas fa-user me-2"></i> My Profile
                         </a>
                     </li>

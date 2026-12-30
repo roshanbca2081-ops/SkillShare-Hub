@@ -5,7 +5,7 @@ return [
     'environment' => 'sandbox', // Set to production only after merchant approval and testing.
     'base_url' => 'http://localhost/SkillShare-Hub',
     'esewa_product_code' => 'EPAYTEST',
-    'esewa_secret_key' => '', // Use the eSewa-provided sandbox secret in test; production secret in production.
+    'esewa_secret_key' => '8gBm/:&EnhH.1/q', // Official eSewa UAT test secret for EPAYTEST; replace with merchant-issued production secret.
     'khalti_secret_key' => '', // Use the Khalti sandbox live_secret_key in test; production key in production.
     'npr_per_usd' => '130', // Replace with the exchange rate you want to charge.
 ];

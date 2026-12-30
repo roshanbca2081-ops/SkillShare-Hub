@@ -71,6 +71,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_notification']
             <?php if (!empty($notifications)): ?>
                 <div class="notifications-list">
                     <?php foreach ($notifications as $notification): ?>
+                    <?php
+                    $notificationLink = trim((string)($notification['link'] ?? ''));
+                    if (preg_match('~^(fresher|mentor|admin|public)/~', $notificationLink)) {
+                        $notificationLink = appUrl($notificationLink);
+                    } elseif (!preg_match('~^(https?://|/)~i', $notificationLink)) {
+                        $notificationLink = '';
+                    }
+                    ?>
                     <div class="notification-item <?php echo $notification['is_read'] ? '' : 'unread'; ?> border-bottom py-3">
                         <div class="d-flex align-items-start">
                             <div class="notification-item-icon me-3">
@@ -103,8 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_notification']
                                         </form>
                                     </div>
                                 </div>
-                                <?php if ($notification['link']): ?>
-                                    <a href="<?php echo $notification['link']; ?>" class="btn btn-sm btn-primary mt-2">
+                                <?php if ($notificationLink !== ''): ?>
+                                    <a href="<?php echo htmlspecialchars($notificationLink, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-sm btn-primary mt-2">
                                         View Details
                                     </a>
                                 <?php endif; ?>

@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_notification']
                 <div class="btn-toolbar mb-2 mb-md-0">
                     <?php if (!empty($notifications)): ?>
                         <form method="POST" class="d-inline">
-                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCsrfToken()); ?>">
+                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                             <button type="submit" name="mark_all" class="btn btn-sm btn-outline-primary me-2">
                                 <i class="fas fa-check-double"></i> Mark All Read
                             </button>

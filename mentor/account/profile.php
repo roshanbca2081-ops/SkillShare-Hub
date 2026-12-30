@@ -19,14 +19,19 @@ $selectedTeachingFields = array_values(array_intersect(
     array_map('trim', explode(',', (string)($user['interests'] ?? '')))
 ));
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
-    $full_name = sanitize($_POST['full_name']);
-    $bio = sanitize($_POST['bio']);
-    $title = sanitize($_POST['title']);
-    $skills = sanitize($_POST['skills']);
-    $phone = sanitize($_POST['phone']);
-    $location = sanitize($_POST['location']);
-    $website = sanitize($_POST['website']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['update_profile']) || isset($_POST['update_academic']))) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The profile update could not be verified. Reload the page and try again.'];
+        redirect('profile.php');
+    }
+    $isAcademicOnly = isset($_POST['update_academic']);
+    $full_name = $isAcademicOnly ? (string)$user['full_name'] : sanitize($_POST['full_name']);
+    $bio = $isAcademicOnly ? (string)($user['bio'] ?? '') : sanitize($_POST['bio']);
+    $title = $isAcademicOnly ? (string)($user['title'] ?? '') : sanitize($_POST['title']);
+    $skills = $isAcademicOnly ? (string)($user['skills'] ?? '') : sanitize($_POST['skills']);
+    $phone = $isAcademicOnly ? (string)($user['phone'] ?? '') : sanitize($_POST['phone']);
+    $location = $isAcademicOnly ? (string)($user['location'] ?? '') : sanitize($_POST['location']);
+    $website = $isAcademicOnly ? (string)($user['website'] ?? '') : sanitize($_POST['website']);
     $submittedTeachingFields = $_POST['academic_interests'] ?? [];
     if (!is_array($submittedTeachingFields)) {
         $submittedTeachingFields = [];
@@ -72,6 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['avatar'])) {
 $social_links = $user['social_links'] ? json_decode($user['social_links'], true) : [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['alert'] = ['type' => 'danger', 'icon' => 'exclamation-circle', 'message' => 'The social links could not be verified. Reload the page and try again.'];
+        redirect('profile.php');
+    }
     $social_links = [
         'facebook' => sanitize($_POST['facebook'] ?? ''),
         'twitter' => sanitize($_POST['twitter'] ?? ''),
@@ -180,6 +189,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
                         <div class="card-body p-4">
                             <h5>Profile Information</h5>
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Full Name</label>
@@ -200,21 +210,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
                                         <textarea name="skills" class="form-control" rows="2" 
                                                   placeholder="PHP, JavaScript, React, Python..."><?php echo htmlspecialchars($user['skills'] ?? ''); ?></textarea>
                                     </div>
-                                    <div class="col-md-12 mb-3">
-                                        <fieldset class="academic-interest-picker">
-                                            <legend class="form-label mb-1">Academic Fields You Teach</legend>
-                                            <p class="text-muted small mb-3">Select multiple fields and update them anytime.</p>
-                                            <input type="hidden" name="academic_interests_submitted" value="1">
-                                            <div class="academic-interest-grid">
-                                                <?php foreach ($academicInterestOptions as $interest): ?>
-                                                    <label class="academic-interest-option">
-                                                        <input type="checkbox" name="academic_interests[]" value="<?php echo htmlspecialchars($interest, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($interest, $selectedTeachingFields, true) ? 'checked' : ''; ?>>
-                                                        <span><?php echo htmlspecialchars($interest); ?></span>
-                                                    </label>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        </fieldset>
-                                    </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Phone</label>
                                         <input type="tel" name="phone" class="form-control" 
@@ -232,7 +227,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
                                     </div>
                                 </div>
                                 <button type="submit" name="update_profile" class="btn btn-primary">
-                                    <i class="fas fa-save"></i> Save Profile &amp; Teaching Fields
+                                    <i class="fas fa-save"></i> Save Profile
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent">
+                            <h5 class="mb-0"><i class="fas fa-layer-group text-primary"></i> Academic Details</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+                                <fieldset class="academic-interest-picker">
+                                    <legend class="form-label mb-1">Academic Fields You Teach</legend>
+                                    <p class="text-muted small mb-3">Select multiple fields and update them anytime.</p>
+                                    <input type="hidden" name="academic_interests_submitted" value="1">
+                                    <div class="academic-interest-grid">
+                                        <?php foreach ($academicInterestOptions as $interest): ?>
+                                            <label class="academic-interest-option">
+                                                <input type="checkbox" name="academic_interests[]" value="<?php echo htmlspecialchars($interest, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($interest, $selectedTeachingFields, true) ? 'checked' : ''; ?>>
+                                                <span><?php echo htmlspecialchars($interest); ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </fieldset>
+                                <button type="submit" name="update_academic" class="btn btn-primary mt-3">
+                                    <i class="fas fa-save"></i> Save Academic Details
                                 </button>
                             </form>
                         </div>
@@ -242,6 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_social'])) {
                         <div class="card-body p-4">
                             <h5>Social Links</h5>
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label><i class="fab fa-facebook text-primary"></i> Facebook</label>

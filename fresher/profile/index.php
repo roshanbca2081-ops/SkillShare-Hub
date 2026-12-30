@@ -1,12 +1,14 @@
 <?php
+require_once '../../config/session.php';
+require_once '../../config/auth.php';
+requireFresher();
+header('Location: ../account/profile.php');
+exit;
+
 $page_title = 'Profile';
 require_once '../../config/database.php';
-require_once '../../config/session.php';
 require_once '../../config/functions.php';
 require_once '../../config/profile-image.php';
-require_once '../../config/auth.php';
-
-requireFresher();
 
 $user_id = getUserId();
 
